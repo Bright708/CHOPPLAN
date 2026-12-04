@@ -1,0 +1,76 @@
+/* Bricolage Grotesque, served from the app (not Google Fonts) so the saved market-list image can
+   always embed it, and the font works offline. Latin subset, weights 400-800. Licence: public/fonts/OFL.txt */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { background: #E9EFEC; -webkit-tap-highlight-color: transparent; }
+  /* The designs use the browser's normal line height, not Tailwind's 1.5. */
+  body { margin: 0; color: #0F4D3A; font-family: 'Bricolage Grotesque', system-ui, sans-serif; line-height: normal; }
+  button, input, a { font-family: inherit; color: inherit; }
+  h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; }
+  a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:not(main):focus-visible {
+    outline: 3px solid #EF4130;
+    outline-offset: 3px;
+  }
+}
+
+/* Ingredients drop into the bowl once on the Welcome screen. */
+@keyframes drop { from { transform: translateY(-70px); opacity: 0 } to { transform: none; opacity: 1 } }
+.drop { animation: drop .7s cubic-bezier(.3,1.5,.5,1) both; }
+/* Ingredients appear in the bowl as the budget rises. */
+.ing { transition: transform .45s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
+.knob { transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.chip { transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.chip:active { transform: scale(.94); }
+.box { transition: background .15s ease, border-color .15s ease; }
+@keyframes sheet-in { from { transform: translateY(100%) } to { transform: none } }
+.sheet { animation: sheet-in .28s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+.fade { animation: fade-in .2s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drop, .sheet, .fade { animation: none; }
+  .ing, .knob, .chip, .box { transition: none; }
+  .chip:active { transform: none; }
+}
+
+/* Phone frame: a 390-wide card on big screens, full-bleed on phones. */
+.frame {
+  width: 100%;
+  max-width: 390px;
+  height: 100dvh;
+  max-height: 844px;
+  margin: 0 auto;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (min-width: 421px) {
+  .app-shell { min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 24px 0; }
+  .frame { border-radius: 36px; box-shadow: 0 0 0 1px #C9D6D0; height: 844px; }
+}
+@media (max-width: 420px) {
+  .frame { max-width: none; max-height: none; }
+}
+
+/* Welcome: 420px yellow block and 330px bowl at full size; smaller on short phones. */
+.welcome-top { height: 420px; }
+.welcome-bowl { width: 330px; height: 253px; max-width: calc(100% + 12px); }
+.budget-bowl { width: 232px; height: 178px; }
+@media (max-height: 740px) {
+  .welcome-top { height: 340px; }
+  .welcome-bowl { width: 260px; height: 200px; }
+  .budget-bowl { width: 180px; height: 138px; }
+}

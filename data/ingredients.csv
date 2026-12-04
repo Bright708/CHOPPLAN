@@ -1,0 +1,232 @@
+﻿Recipe ID,Recipe,Ingredient,Qty per serving,Unit,Cost per serving (GH¢)
+D01,Jollof rice & boiled egg,Rice,120,g,1.76
+D01,Jollof rice & boiled egg,Tomato paste,35,g,
+D01,Jollof rice & boiled egg,Fresh tomatoes,100,g,
+D01,Jollof rice & boiled egg,Onions,50,g,
+D01,Jollof rice & boiled egg,Fresh pepper,10,g,
+D01,Jollof rice & boiled egg,Vegetable oil,30,ml,
+D01,Jollof rice & boiled egg,Seasoning cube,1,piece,
+D01,Jollof rice & boiled egg,Eggs,1,piece,2.50
+D02,Red red with fried plantain,Black-eyed beans,100,g,
+D02,Red red with fried plantain,Palm oil,30,ml,1.09
+D02,Red red with fried plantain,Onions,40,g,
+D02,Red red with fried plantain,Fresh tomatoes,80,g,
+D02,Red red with fried plantain,Fresh pepper,10,g,
+D02,Red red with fried plantain,Seasoning cube,1,piece,
+D02,Red red with fried plantain,Ripe plantain,1,piece,
+D02,Red red with fried plantain,Vegetable oil,30,ml,
+D02,Red red with fried plantain,Gari,30,g,
+D03,Boiled yam & egg stew,Yam,300,g,
+D03,Boiled yam & egg stew,Eggs,2,piece,5.00
+D03,Boiled yam & egg stew,Fresh tomatoes,120,g,
+D03,Boiled yam & egg stew,Onions,50,g,
+D03,Boiled yam & egg stew,Fresh pepper,10,g,
+D03,Boiled yam & egg stew,Vegetable oil,30,ml,
+D04,Spaghetti jollof,Spaghetti,120,g,
+D04,Spaghetti jollof,Tomato paste,30,g,
+D04,Spaghetti jollof,Fresh tomatoes,80,g,
+D04,Spaghetti jollof,Onions,40,g,
+D04,Spaghetti jollof,Fresh pepper,10,g,
+D04,Spaghetti jollof,Carrots,40,g,
+D04,Spaghetti jollof,Vegetable oil,25,ml,
+D04,Spaghetti jollof,Seasoning cube,1,piece,
+D04,Spaghetti jollof,Eggs,1,piece,2.50
+D05,Rice & palava sauce,Rice,120,g,1.76
+D05,Rice & palava sauce,Kontomire,150,g,
+D05,Rice & palava sauce,Agushie (egusi),40,g,
+D05,Rice & palava sauce,Palm oil,30,ml,1.09
+D05,Rice & palava sauce,Onions,40,g,
+D05,Rice & palava sauce,Fresh tomatoes,60,g,
+D05,Rice & palava sauce,Smoked fish,30,g,
+D05,Rice & palava sauce,Eggs,1,piece,2.50
+D05,Rice & palava sauce,Fresh pepper,10,g,
+D06,Indomie stir-fry with veg & egg,Indomie,2,piece,
+D06,Indomie stir-fry with veg & egg,Eggs,1,piece,2.50
+D06,Indomie stir-fry with veg & egg,Carrots,40,g,
+D06,Indomie stir-fry with veg & egg,Green pepper,30,g,
+D06,Indomie stir-fry with veg & egg,Onions,30,g,
+D06,Indomie stir-fry with veg & egg,Vegetable oil,15,ml,
+D07,Gari & beans (gob3),Black-eyed beans,100,g,
+D07,Gari & beans (gob3),Gari,60,g,
+D07,Gari & beans (gob3),Palm oil,30,ml,1.09
+D07,Gari & beans (gob3),Onions,30,g,
+D07,Gari & beans (gob3),Fresh tomatoes,50,g,
+D07,Gari & beans (gob3),Fresh pepper,10,g,
+D07,Gari & beans (gob3),Ripe plantain,1,piece,
+D07,Gari & beans (gob3),Vegetable oil,20,ml,
+D08,Light soup with chicken & rice balls,Rice,120,g,1.76
+D08,Light soup with chicken & rice balls,Chicken,150,g,5.01
+D08,Light soup with chicken & rice balls,Fresh tomatoes,120,g,
+D08,Light soup with chicken & rice balls,Onions,50,g,
+D08,Light soup with chicken & rice balls,Garden eggs,60,g,
+D08,Light soup with chicken & rice balls,Fresh pepper,15,g,
+D08,Light soup with chicken & rice balls,Seasoning cube,1,piece,
+D09,Fried rice with egg & veg,Rice,120,g,1.76
+D09,Fried rice with egg & veg,Eggs,1,piece,2.50
+D09,Fried rice with egg & veg,Carrots,40,g,
+D09,Fried rice with egg & veg,Green pepper,30,g,
+D09,Fried rice with egg & veg,Spring onions,20,g,
+D09,Fried rice with egg & veg,Onions,30,g,
+D09,Fried rice with egg & veg,Vegetable oil,30,ml,
+D09,Fried rice with egg & veg,Seasoning cube,1,piece,
+D10,Rice & stew with fried fish,Rice,120,g,1.76
+D10,Rice & stew with fried fish,Fresh fish,1,piece,25.00
+D10,Rice & stew with fried fish,Fresh tomatoes,120,g,
+D10,Rice & stew with fried fish,Onions,50,g,
+D10,Rice & stew with fried fish,Fresh pepper,10,g,
+D10,Rice & stew with fried fish,Vegetable oil,40,ml,
+D10,Rice & stew with fried fish,Seasoning cube,1,piece,
+D11,Banku & okro soup,Corn dough,150,g,
+D11,Banku & okro soup,Cassava dough,70,g,
+D11,Banku & okro soup,Okro,100,g,
+D11,Banku & okro soup,Fresh tomatoes,60,g,
+D11,Banku & okro soup,Onions,30,g,
+D11,Banku & okro soup,Fresh pepper,10,g,
+D11,Banku & okro soup,Smoked fish,30,g,
+D11,Banku & okro soup,Palm oil,15,ml,0.54
+D12,Kenkey & fish with fresh pepper,Kenkey,1,piece,
+D12,Kenkey & fish with fresh pepper,Fresh fish,1,piece,25.00
+D12,Kenkey & fish with fresh pepper,Fresh tomatoes,50,g,
+D12,Kenkey & fish with fresh pepper,Onions,30,g,
+D12,Kenkey & fish with fresh pepper,Fresh pepper,15,g,
+D13,Waakye with stew & gari,Rice,100,g,1.47
+D13,Waakye with stew & gari,Black-eyed beans,50,g,
+D13,Waakye with stew & gari,Waakye leaves,5,g,
+D13,Waakye with stew & gari,Fresh tomatoes,100,g,
+D13,Waakye with stew & gari,Onions,40,g,
+D13,Waakye with stew & gari,Vegetable oil,30,ml,
+D13,Waakye with stew & gari,Eggs,1,piece,2.50
+D13,Waakye with stew & gari,Gari,20,g,
+D13,Waakye with stew & gari,Fresh pepper,10,g,
+D14,Yam & kontomire stew,Yam,300,g,
+D14,Yam & kontomire stew,Kontomire,150,g,
+D14,Yam & kontomire stew,Agushie (egusi),30,g,
+D14,Yam & kontomire stew,Palm oil,30,ml,1.09
+D14,Yam & kontomire stew,Eggs,1,piece,2.50
+D14,Yam & kontomire stew,Onions,30,g,
+D14,Yam & kontomire stew,Fresh tomatoes,60,g,
+D15,Ampesi (boiled plantain) & kontomire stew,Unripe plantain,2,piece,
+D15,Ampesi (boiled plantain) & kontomire stew,Kontomire,150,g,
+D15,Ampesi (boiled plantain) & kontomire stew,Palm oil,30,ml,1.09
+D15,Ampesi (boiled plantain) & kontomire stew,Agushie (egusi),30,g,
+D15,Ampesi (boiled plantain) & kontomire stew,Smoked fish,30,g,
+D15,Ampesi (boiled plantain) & kontomire stew,Onions,30,g,
+D15,Ampesi (boiled plantain) & kontomire stew,Fresh tomatoes,60,g,
+D16,Groundnut soup & rice balls,Groundnut paste,60,g,
+D16,Groundnut soup & rice balls,Rice,120,g,1.76
+D16,Groundnut soup & rice balls,Smoked fish,40,g,
+D16,Groundnut soup & rice balls,Fresh tomatoes,100,g,
+D16,Groundnut soup & rice balls,Onions,40,g,
+D16,Groundnut soup & rice balls,Fresh pepper,10,g,
+D16,Groundnut soup & rice balls,Seasoning cube,1,piece,
+D17,Rice & beans stew,Rice,100,g,1.47
+D17,Rice & beans stew,Black-eyed beans,80,g,
+D17,Rice & beans stew,Fresh tomatoes,100,g,
+D17,Rice & beans stew,Vegetable oil,30,ml,
+D17,Rice & beans stew,Onions,40,g,
+D17,Rice & beans stew,Fresh pepper,10,g,
+D17,Rice & beans stew,Seasoning cube,1,piece,
+D18,Yam chips & egg with pepper sauce,Yam,300,g,
+D18,Yam chips & egg with pepper sauce,Vegetable oil,60,ml,
+D18,Yam chips & egg with pepper sauce,Eggs,1,piece,2.50
+D18,Yam chips & egg with pepper sauce,Fresh pepper,10,g,
+D18,Yam chips & egg with pepper sauce,Onions,30,g,
+D18,Yam chips & egg with pepper sauce,Fresh tomatoes,50,g,
+D19,Okro stew & boiled plantain,Unripe plantain,2,piece,
+D19,Okro stew & boiled plantain,Okro,100,g,
+D19,Okro stew & boiled plantain,Palm oil,30,ml,1.09
+D19,Okro stew & boiled plantain,Fresh tomatoes,80,g,
+D19,Okro stew & boiled plantain,Onions,30,g,
+D19,Okro stew & boiled plantain,Smoked fish,30,g,
+D19,Okro stew & boiled plantain,Eggs,1,piece,2.50
+D20,Garden egg stew & boiled yam,Yam,300,g,
+D20,Garden egg stew & boiled yam,Garden eggs,150,g,
+D20,Garden egg stew & boiled yam,Palm oil,30,ml,1.09
+D20,Garden egg stew & boiled yam,Eggs,1,piece,2.50
+D20,Garden egg stew & boiled yam,Onions,30,g,
+D20,Garden egg stew & boiled yam,Fresh tomatoes,60,g,
+D20,Garden egg stew & boiled yam,Smoked fish,30,g,
+D21,Egg sauce & bread,Bread,0.5,piece,
+D21,Egg sauce & bread,Eggs,2,piece,5.00
+D21,Egg sauce & bread,Fresh tomatoes,80,g,
+D21,Egg sauce & bread,Onions,40,g,
+D21,Egg sauce & bread,Vegetable oil,20,ml,
+D22,Rice & chicken stew,Rice,120,g,1.76
+D22,Rice & chicken stew,Chicken,150,g,5.01
+D22,Rice & chicken stew,Fresh tomatoes,120,g,
+D22,Rice & chicken stew,Onions,50,g,
+D22,Rice & chicken stew,Vegetable oil,30,ml,
+D22,Rice & chicken stew,Fresh pepper,10,g,
+D22,Rice & chicken stew,Seasoning cube,1,piece,
+D23,Yam pottage (mpotompoto),Yam,300,g,
+D23,Yam pottage (mpotompoto),Palm oil,30,ml,1.09
+D23,Yam pottage (mpotompoto),Fresh tomatoes,80,g,
+D23,Yam pottage (mpotompoto),Onions,40,g,
+D23,Yam pottage (mpotompoto),Smoked fish,30,g,
+D23,Yam pottage (mpotompoto),Fresh pepper,10,g,
+D24,Gari foto,Gari,80,g,
+D24,Gari foto,Eggs,2,piece,5.00
+D24,Gari foto,Fresh tomatoes,80,g,
+D24,Gari foto,Onions,40,g,
+D24,Gari foto,Vegetable oil,30,ml,
+D25,Rice cooker jollof with mixed veg,Rice,120,g,1.76
+D25,Rice cooker jollof with mixed veg,Tomato paste,30,g,
+D25,Rice cooker jollof with mixed veg,Mixed vegetables,50,g,
+D25,Rice cooker jollof with mixed veg,Vegetable oil,20,ml,
+D25,Rice cooker jollof with mixed veg,Seasoning cube,1,piece,
+D25,Rice cooker jollof with mixed veg,Eggs,1,piece,2.50
+D26,Spaghetti with sardine sauce,Spaghetti,120,g,
+D26,Spaghetti with sardine sauce,Sardines,1,piece,
+D26,Spaghetti with sardine sauce,Fresh tomatoes,80,g,
+D26,Spaghetti with sardine sauce,Onions,30,g,
+D26,Spaghetti with sardine sauce,Vegetable oil,15,ml,
+D27,Rice & sardine stew,Rice,120,g,1.76
+D27,Rice & sardine stew,Sardines,1,piece,
+D27,Rice & sardine stew,Onions,30,g,
+D27,Rice & sardine stew,Fresh tomatoes,60,g,
+D27,Rice & sardine stew,Vegetable oil,10,ml,
+D28,Rice & corned beef stew,Rice,120,g,1.76
+D28,Rice & corned beef stew,Corned beef,100,g,
+D28,Rice & corned beef stew,Fresh tomatoes,100,g,
+D28,Rice & corned beef stew,Onions,40,g,
+D28,Rice & corned beef stew,Vegetable oil,30,ml,
+D29,Konkonte & groundnut soup,Konkonte flour,120,g,
+D29,Konkonte & groundnut soup,Groundnut paste,50,g,
+D29,Konkonte & groundnut soup,Smoked fish,40,g,
+D29,Konkonte & groundnut soup,Fresh tomatoes,80,g,
+D29,Konkonte & groundnut soup,Onions,30,g,
+D29,Konkonte & groundnut soup,Fresh pepper,10,g,
+D30,Spicy spaghetti with egg & shito,Spaghetti,120,g,
+D30,Spicy spaghetti with egg & shito,Eggs,2,piece,5.00
+D30,Spicy spaghetti with egg & shito,Shito,20,g,
+D30,Spicy spaghetti with egg & shito,Onions,30,g,
+D30,Spicy spaghetti with egg & shito,Vegetable oil,15,ml,
+D31,Rice cooker rice & beans,Rice,100,g,1.47
+D31,Rice cooker rice & beans,Black-eyed beans,60,g,
+D31,Rice cooker rice & beans,Shito,20,g,
+B01,Tom brown porridge,Tom brown,60,g,
+B01,Tom brown porridge,Milk powder,20,g,
+B01,Tom brown porridge,Sugar,20,g,
+B02,Oats with milk,Oats,60,g,
+B02,Oats with milk,Milk powder,20,g,
+B02,Oats with milk,Sugar,15,g,
+B03,Millet porridge (koko) & groundnuts,Millet flour,60,g,
+B03,Millet porridge (koko) & groundnuts,Sugar,20,g,
+B03,Millet porridge (koko) & groundnuts,Groundnuts,30,g,
+B04,Bread & fried egg,Bread,0.25,piece,
+B04,Bread & fried egg,Eggs,2,piece,5.00
+B04,Bread & fried egg,Vegetable oil,10,ml,
+B04,Bread & fried egg,Onions,20,g,
+B05,Tea bread & Milo,Bread,0.25,piece,
+B05,Tea bread & Milo,Milo,20,g,
+B05,Tea bread & Milo,Milk powder,15,g,
+B05,Tea bread & Milo,Sugar,10,g,
+B05,Tea bread & Milo,Margarine,10,g,
+B06,Rice water,Rice,50,g,0.74
+B06,Rice water,Sugar,20,g,
+B06,Rice water,Milk powder,15,g,
+B07,Boiled eggs & bread,Eggs,2,piece,5.00
+B07,Boiled eggs & bread,Bread,0.25,piece,
+B08,Cornflakes & milk,Cornflakes,50,g,
+B08,Cornflakes & milk,Milk powder,20,g,
+B08,Cornflakes & milk,Sugar,10,g,

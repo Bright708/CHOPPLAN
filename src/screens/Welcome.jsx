@@ -1,0 +1,30 @@
+import Bowl from '../components/Bowl.jsx'
+import Logo from '../components/Logo.jsx'
+import { PrimaryButton } from '../components/ui.jsx'
+import { go } from '../router.js'
+
+export default function Welcome() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="welcome-top flex flex-none flex-col rounded-b-[44px] bg-yellow px-6 pt-[26px]">
+        <div className="flex items-center justify-between">
+          <Logo className="text-[24px]" />
+          <span className="text-[14px] font-semibold">for Legon students</span>
+        </div>
+        <Bowl
+          label="An enamel market bowl full of tomatoes, eggs, plantain, onion and pepper"
+          className="welcome-bowl -mb-[18px] mt-auto block flex-none self-center"
+        />
+      </div>
+
+      <div className="flex flex-1 flex-col px-6 pb-8 pt-[30px]">
+        <h1 className="text-[38px] font-extrabold leading-[1.02] tracking-tightest">A week of food that fits your money.</h1>
+        <p className="mt-3.5 text-[17px] leading-[1.45] text-green-soft">
+          Tell us your budget. We plan meals you can cook on one burner, and the shopping list for Madina market.
+        </p>
+        <PrimaryButton className="mt-auto" onClick={() => go('budget')}>Plan my week</PrimaryButton>
+        <p className="mt-3 text-center text-[14px] text-green-soft">Free, and no sign-up</p>
+      </div>
+    </div>
+  )
+}

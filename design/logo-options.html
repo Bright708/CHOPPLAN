@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChopPlan logo options</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #E9EFEC; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 6px; }
+  .lead { font-size: 17px; color: #3F6457; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .card { background: #fff; border-radius: 28px; padding: 22px; box-shadow: 0 0 0 1px #C9D6D0; }
+  .card h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+  .card p { font-size: 15px; color: #3F6457; margin: 6px 0 16px; line-height: 1.4; }
+  .header { background: #FFD23F; border-radius: 20px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .header small { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .word { white-space: nowrap; }
+  .dark { background: #0F4D3A; color: #fff; border-radius: 20px; padding: 16px 20px; margin-top: 10px; display: flex; align-items: center; }
+  .icons { display: flex; align-items: flex-end; gap: 16px; margin-top: 16px; }
+  .icons span { font-size: 12px; color: #3F6457; display: block; text-align: center; margin-top: 4px; }
+  .word { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; display: inline-flex; align-items: center; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; background: #F1F5F3; border-radius: 10px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Logo options</h1>
+  <p class="lead">Each shown in the Welcome header, on the green Week header, and as the app icon at phone, tab and tiny sizes.</p>
+
+  <!-- Shared symbols -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- A: the market bowl, simplified from the Welcome illustration -->
+      <symbol id="bowl" viewBox="0 0 48 48">
+        <path d="M20 10c3-5 9-6 12-3-3 4-8 5-12 3z" fill="#3E9B5F" stroke="#0F4D3A" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="30" cy="19" rx="6" ry="7.5" fill="#fff" stroke="#0F4D3A" stroke-width="2.8"/>
+        <circle cx="18" cy="21" r="7.5" fill="#EF4130" stroke="#0F4D3A" stroke-width="2.8"/>
+        <path d="M14.5 14.5l3.5 2.3 3.5-2.3" fill="none" stroke="#0F4D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 25h40c0 10.5-8.7 18-20 18S4 35.5 4 25z" fill="#fff" stroke="#0F4D3A" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="15" cy="33" r="2.4" fill="#EF4130"/><circle cx="24" cy="35.5" r="2.4" fill="#FFD23F" stroke="#0F4D3A" stroke-width="1.2"/><circle cx="33" cy="33" r="2.4" fill="#EF4130"/>
+      </symbol>
+      <!-- B: a plate of jollof from above, used as the "o" -->
+      <symbol id="plate" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10.3" fill="#fff" stroke="#0F4D3A" stroke-width="2.6"/>
+        <circle cx="12" cy="12" r="6.2" fill="#EF4130" stroke="#0F4D3A" stroke-width="1.6"/>
+        <ellipse cx="13.6" cy="10.6" rx="2.6" ry="2.1" fill="#fff" stroke="#0F4D3A" stroke-width="1.2"/>
+        <circle cx="13.6" cy="10.6" r="1" fill="#FFD23F"/>
+      </symbol>
+      <!-- C: the ripe plantain from the bowl, as an underline -->
+      <symbol id="plantain" viewBox="0 0 120 22" preserveAspectRatio="none">
+        <path d="M6 8C30 20 86 22 114 6" fill="none" stroke="#0F4D3A" stroke-width="12" stroke-linecap="round"/>
+        <path d="M6 8C30 20 86 22 114 6" fill="none" stroke="#FFE680" stroke-width="6.5" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="grid">
+    <!-- A -->
+    <section class="card">
+      <h2>A. Bowl mark <span class="tag">recommended</span></h2>
+      <p>The Welcome bowl, shrunk to a badge next to the name. Ties the logo to the illustration students see first, and reads clearly as a tiny icon.</p>
+      <div class="header">
+        <span class="word" style="gap:8px"><svg width="34" height="34"><use href="#bowl"/></svg>chopplan</span>
+        <small>for Legon students</small>
+      </div>
+      <div class="dark"><span class="word" style="gap:8px"><svg width="34" height="34" style="background:#FFD23F;border-radius:10px;padding:2px"><use href="#bowl"/></svg>chopplan</span></div>
+      <div class="icons">
+        <div><svg width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><svg x="12" y="10" width="72" height="72"><use href="#bowl"/></svg></svg><span>App icon</span></div>
+        <div><svg width="32" height="32" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><svg x="8" y="6" width="80" height="80"><use href="#bowl"/></svg></svg><span>Tab</span></div>
+        <div><svg width="16" height="16" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><svg x="6" y="4" width="84" height="84"><use href="#bowl"/></svg></svg><span>16px</span></div>
+      </div>
+    </section>
+
+    <!-- B -->
+    <section class="card">
+      <h2>B. Plate for the "o"</h2>
+      <p>A plate of jollof with an egg, seen from above, takes the place of the "o". All in the name, no separate symbol.</p>
+      <div class="header">
+        <span class="word">ch<svg width="22" height="22" style="margin:3px 1px 0"><use href="#plate"/></svg>pplan</span>
+        <small>for Legon students</small>
+      </div>
+      <div class="dark"><span class="word">ch<svg width="22" height="22" style="margin:3px 1px 0"><use href="#plate"/></svg>pplan</span></div>
+      <div class="icons">
+        <div><svg width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><svg x="16" y="16" width="64" height="64"><use href="#plate"/></svg></svg><span>App icon</span></div>
+        <div><svg width="32" height="32" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><svg x="10" y="10" width="76" height="76"><use href="#plate"/></svg></svg><span>Tab</span></div>
+        <div><svg width="16" height="16" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><svg x="8" y="8" width="80" height="80"><use href="#plate"/></svg></svg><span>16px</span></div>
+      </div>
+    </section>
+
+    <!-- C -->
+    <section class="card">
+      <h2>C. Plantain underline</h2>
+      <p>The ripe plantain from the bowl sweeps under the name like a smile. Lightest touch; the icon is a "c" on the plantain.</p>
+      <div class="header">
+        <span class="word" style="position:relative;padding-bottom:8px">chopplan<svg style="position:absolute;left:-2px;right:-4px;bottom:-4px" width="100%" height="12"><use href="#plantain"/></svg></span>
+        <small>for Legon students</small>
+      </div>
+      <div class="dark"><span class="word" style="position:relative;padding-bottom:8px">chopplan<svg style="position:absolute;left:-2px;right:-4px;bottom:-4px" width="100%" height="12"><use href="#plantain"/></svg></span></div>
+      <div class="icons">
+        <div><svg width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><text x="48" y="58" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="60" fill="#0F4D3A">c</text><svg x="16" y="62" width="64" height="16"><use href="#plantain"/></svg></svg><span>App icon</span></div>
+        <div><svg width="32" height="32" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><text x="48" y="60" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="68" fill="#0F4D3A">c</text><svg x="12" y="64" width="72" height="18"><use href="#plantain"/></svg></svg><span>Tab</span></div>
+        <div><svg width="16" height="16" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#FFD23F"/><text x="48" y="64" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="78" fill="#0F4D3A">c</text></svg><span>16px</span></div>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

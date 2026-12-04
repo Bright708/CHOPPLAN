@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { PrimaryButton, StepHeader, Screen, Spinner } from '../components/ui.jsx'
+import { useStore } from '../store/useStore.js'
+import { useData } from '../data/useData.js'
+import { planInBackground } from '../plan/planInBackground.js'
+import { newSeed } from '../plan/random.js'
+import { go } from '../router.js'
+
+const FOODS = [
+  ['Pork', '#F2A7A0'], ['Beef and goat', '#9C3B2E'], ['Chicken', '#F4D7A1'], ['Fish', '#7FA7C2'], ['Eggs', '#FFFFFF'],
+  ['Beans', '#C9A27A'], ['Okro', '#3E9B5F'], ['Kontomire', '#1F7A4A'], ['Spicy pepper', '#EF4130'],
+]
+
+export default function Avoid() {
+  const inputs = useStore((s) => s.inputs)
+  const toggleAvoid = useStore((s) => s.toggleAvoid)
+  const setOther = useStore((s) => s.setOther)
+  const setPlan = useStore((s) => s.setPlan)
+  const { status, data, error: dataError, retry } = useData()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const n = inputs.avoid.length
+
+  async function plan() {
+    if (status !== 'ready' || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const seed = newSeed()
+      const result = await planInBackground(inputs, data, seed)
+      setPlan(result, seed)
+      go('week')
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const waiting = status === 'loading' || status === 'idle'
+  return (
+    <Screen className="px-6 pb-8 pt-5">
+      <StepHeader back="cooking" step={3} />
+      <h1 className="mt-4 text-[30px] font-extrabold leading-[1.05] tracking-heading">Anything you don't eat?</h1>
+      <p className="mt-2.5 text-[17px] leading-[1.4] text-green-soft">Tap a food to take it off your plate. Skip this if you eat everything.</p>
+
+      <div className="mt-[26px] flex flex-wrap gap-2.5">
+        {FOODS.map(([food, color]) => {
+          const off = inputs.avoid.includes(food)
+          return (
+            <button
+              key={food}
+              type="button"
+              aria-pressed={off}
+              onClick={() => toggleAvoid(food)}
+              className={`chip flex h-12 items-center gap-2 rounded-3xl border-2 pl-3 pr-[18px] text-[17px] font-semibold ${off ? 'border-red bg-red-pale text-red-ink' : 'border-line-strong bg-white'}`}
+            >
+              <span
+                aria-hidden="true"
+                className="h-[26px] w-[26px] flex-none rounded-[11px] border-2"
+                style={{ background: color, borderColor: off ? '#A4231A' : '#0F4D3A', opacity: off ? 0.45 : 1 }}
+              />
+              <span style={off ? { textDecoration: 'line-through', textDecorationThickness: '2px' } : undefined}>{food}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <label className="mt-[26px] flex flex-col gap-2 text-[17px] font-bold">
+        Something else?
+        <input
+          type="text"
+          value={inputs.other}
+          onChange={(e) => setOther(e.target.value)}
+          placeholder="Type a food, like garden eggs"
+          autoComplete="off"
+          enterKeyHint="done"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+          }}
+          className="h-[54px] rounded-2xl border-2 border-line-strong bg-white px-4 text-[17px] font-normal placeholder:text-green-soft/70"
+        />
+      </label>
+
+      <p className="mt-[18px] text-[16px] font-semibold" aria-live="polite">
+        {n === 0
+          ? 'You eat everything. Easy to plan for.'
+          : n === 1
+            ? 'We’ll leave 1 food out of your week.'
+            : `We’ll leave ${n} foods out of your week.`}
+      </p>
+
+      {(status === 'error' || error) && (
+        <div role="alert" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-snug text-red-ink">
+          <p className="font-bold">{status === 'error' ? 'We couldn’t load the recipes.' : 'We couldn’t plan your week.'}</p>
+          <p className="mt-1">{status === 'error' ? 'Check your internet connection. Your answers are saved.' : error}</p>
+          {status === 'error' && (
+            <>
+              <button type="button" onClick={retry} className="mt-1 min-h-11 font-bold underline underline-offset-4">
+                Try again
+              </button>
+              <p className="text-[13px] opacity-80">{dataError}</p>
+            </>
+          )}
+        </div>
+      )}
+
+      <PrimaryButton className="mt-auto" onClick={plan} disabled={busy || status !== 'ready'} aria-busy={busy || waiting}>
+        {busy ? (
+          <>
+            <Spinner light /> Planning your week…
+          </>
+        ) : waiting ? (
+          <>
+            <Spinner light /> Getting recipes…
+          </>
+        ) : (
+          'Plan my week'
+        )}
+      </PrimaryButton>
+    </Screen>
+  )
+}

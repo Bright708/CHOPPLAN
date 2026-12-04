@@ -1,0 +1,40 @@
+﻿ID,Recipe,Meal,Cooks with,Minutes,Contains,Cost per serving (GH¢),Steps,Status,Makes leftovers
+D01,Jollof rice & boiled egg,Dinner,Gas burner,45,egg,needs prices,"Fry onion and tomato paste in oil, add blended tomatoes, pepper and the cube, then the washed rice and water. Cover and cook on low heat. Boil the egg on the side.",Draft,Yes
+D02,Red red with fried plantain,Dinner,Gas burner,60,beans,needs prices,"Boil beans until soft. Fry onion, tomatoes and pepper in palm oil and stir in the beans. Fry sliced ripe plantain. Serve with gari on top.",Draft,Yes
+D03,Boiled yam & egg stew,Dinner,Gas burner,35,egg,needs prices,"Boil peeled yam in salted water. Fry onion, tomatoes and pepper in oil, then stir in beaten eggs.",Draft,No
+D04,Spaghetti jollof,Dinner,Gas burner,30,egg,needs prices,"Make a tomato base with paste, tomatoes, onion, pepper and the cube. Add water, break in the spaghetti and cook until soft and dry. Add carrots near the end; top with a boiled egg.",Draft,Yes
+D05,Rice & palava sauce,Dinner,Gas burner,50,"egg, fish",needs prices,"Cook rice. Fry onion and tomatoes in palm oil, add ground agushie mixed with water and the smoked fish, then chopped kontomire. Simmer and add a boiled egg.",Draft,Yes
+D06,Indomie stir-fry with veg & egg,"Lunch, Dinner",Gas burner,15,egg,needs prices,"Boil the noodles briefly and drain. Fry onion, carrots and green pepper, add the noodles and seasoning, then scramble the egg in.",Draft,No
+D07,Gari & beans (gob3),"Lunch, Dinner",Gas burner,55,beans,needs prices,"Boil beans. Make a quick palm-oil stew with onion, tomatoes and pepper. Serve over the beans with gari and fried ripe plantain.",Draft,No
+D08,Light soup with chicken & rice balls,Dinner,Gas burner,70,meat,needs prices,"Steam the chicken with onion and the cube. Boil tomatoes, garden eggs and pepper, blend, and add to the chicken with water; simmer. Cook soft rice and shape into balls.",Draft,Yes
+D09,Fried rice with egg & veg,Dinner,Gas burner,40,egg,needs prices,"Cook rice until just done and let it cool. Fry onion, carrots, green pepper and spring onions, add the rice and seasoning, then the scrambled egg.",Draft,Yes
+D10,Rice & stew with fried fish,Dinner,Gas burner,50,fish,needs prices,"Cook rice. Fry the fish and set it aside, then use the oil to fry onion, tomatoes and pepper into a stew. Put the fish back in.",Draft,Yes
+D11,Banku & okro soup,Dinner,Gas burner,50,fish,needs prices,"Mix corn and cassava dough with water and stir on the fire until firm. Boil chopped okro with tomatoes, onion, pepper, smoked fish and a little palm oil.",Draft,No
+D12,Kenkey & fish with fresh pepper,"Lunch, Dinner",No cooking,10,"fish, spicy",needs prices,"Buy kenkey and fried fish ready-made. Grind fresh pepper, tomatoes and onion with salt for the side.",Draft,No
+D13,Waakye with stew & gari,"Lunch, Dinner",Gas burner,80,"beans, egg",needs prices,"Boil beans with waakye leaves until half soft, add the rice and cook together. Make a simple tomato stew; serve with gari and a boiled egg.",Draft,Yes
+D14,Yam & kontomire stew,Dinner,Gas burner,45,egg,needs prices,"Boil yam. Fry onion and tomatoes in palm oil, add agushie paste, then kontomire and a beaten egg.",Draft,No
+D15,Ampesi (boiled plantain) & kontomire stew,Dinner,Gas burner,45,fish,needs prices,"Boil unripe plantain. Make kontomire stew with palm oil, onion, tomatoes, agushie and smoked fish.",Draft,No
+D16,Groundnut soup & rice balls,Dinner,Gas burner,70,fish,needs prices,"Boil tomatoes, onion and pepper, then blend. Mix groundnut paste with water, add to the pot with smoked fish and simmer until the oil rises. Serve with soft rice balls.",Draft,Yes
+D17,Rice & beans stew,Dinner,Gas burner,60,beans,needs prices,"Cook rice. Boil beans until soft, then simmer them in a tomato and onion stew.",Draft,Yes
+D18,Yam chips & egg with pepper sauce,"Lunch, Dinner",Gas burner,30,"egg, spicy",needs prices,"Fry yam sticks in hot oil. Fry the egg, then make a quick pepper sauce of tomatoes, onion and pepper.",Draft,No
+D19,Okro stew & boiled plantain,Dinner,Gas burner,40,"egg, fish",needs prices,"Boil unripe plantain. Fry onion and tomatoes in palm oil, add sliced okro, smoked fish and a beaten egg.",Draft,No
+D20,Garden egg stew & boiled yam,Dinner,Gas burner,45,"egg, fish",needs prices,"Boil yam and garden eggs. Mash the garden eggs into a palm-oil stew with onion, tomatoes, smoked fish and egg.",Draft,No
+D21,Egg sauce & bread,"Lunch, Dinner",Gas burner,15,egg,needs prices,"Fry onion and tomatoes, then stir in beaten eggs. Serve with bread.",Draft,No
+D22,Rice & chicken stew,Dinner,Gas burner,60,meat,needs prices,"Cook rice. Season and fry the chicken, then simmer it in a tomato and onion stew.",Draft,Yes
+D23,Yam pottage (mpotompoto),Dinner,Gas burner,40,fish,needs prices,"Cook yam pieces with blended tomatoes, onion and pepper, palm oil and smoked fish until soft and thick.",Draft,Yes
+D24,Gari foto,"Lunch, Dinner",Gas burner,20,egg,needs prices,"Fry onion and tomatoes, add beaten eggs, then stir in moistened gari until mixed.",Draft,No
+D25,Rice cooker jollof with mixed veg,Dinner,Rice cooker,45,egg,needs prices,"Put rice, tomato paste, oil, the cube, mixed veg and water in the rice cooker and cook. Add a boiled egg.",Draft,Yes
+D26,Spaghetti with sardine sauce,"Lunch, Dinner",Gas burner,25,fish,needs prices,"Boil spaghetti. Fry onion and tomatoes, add the sardines with their oil and mix with the spaghetti.",Draft,No
+D27,Rice & sardine stew,Dinner,Gas burner,35,fish,needs prices,"Cook rice. Make a quick stew of onion and tomatoes, then add the sardines.",Draft,Yes
+D28,Rice & corned beef stew,Dinner,Gas burner,40,meat,needs prices,"Cook rice. Fry onion and tomatoes, stir in the corned beef and simmer.",Draft,Yes
+D29,Konkonte & groundnut soup,Dinner,Gas burner,60,fish,needs prices,Make groundnut soup with smoked fish. Stir konkonte flour into boiling water until smooth and firm.,Draft,No
+D30,Spicy spaghetti with egg & shito,"Lunch, Dinner",Gas burner,20,"egg, fish, spicy",needs prices,"Boil spaghetti, then toss it with fried onion, scrambled eggs and shito.",Draft,No
+D31,Rice cooker rice & beans,Dinner,Rice cooker,60,"beans, fish, spicy",needs prices,"Soak the beans overnight, then cook with rice, water and salt in the rice cooker. Serve with shito.",Draft,Yes
+B01,Tom brown porridge,Breakfast,Gas burner,10,,needs prices,"Mix tom brown with cold water, pour into boiling water while stirring, and cook for 5 minutes. Add milk and sugar.",Draft,No
+B02,Oats with milk,Breakfast,Gas burner,10,,needs prices,"Cook oats in water, then add milk and sugar.",Draft,No
+B03,Millet porridge (koko) & groundnuts,Breakfast,Gas burner,15,,needs prices,"Mix millet flour with water and stir into boiling water until thick. Add sugar; eat with groundnuts.",Draft,No
+B04,Bread & fried egg,Breakfast,Gas burner,10,egg,needs prices,Fry eggs with onion and serve with bread.,Draft,No
+B05,Tea bread & Milo,Breakfast,Gas burner,5,,needs prices,Make Milo with hot water and milk. Spread margarine on the bread.,Draft,No
+B06,Rice water,Breakfast,Gas burner,30,,needs prices,"Boil rice in plenty of water until soft and thick, then add milk and sugar.",Draft,No
+B07,Boiled eggs & bread,Breakfast,Gas burner,10,egg,needs prices,Boil the eggs and serve with bread.,Draft,No
+B08,Cornflakes & milk,Breakfast,No cooking,2,,needs prices,"Pour cornflakes, mix milk powder with water, and add sugar.",Draft,No

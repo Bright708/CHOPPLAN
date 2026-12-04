@@ -1,0 +1,31 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      colors: {
+        green: { DEFAULT: '#0F4D3A', soft: '#3F6457' },
+        yellow: { DEFAULT: '#FFD23F', pale: '#FFF3C4', ink: '#6B4E00', light: '#FFE680' },
+        red: { DEFAULT: '#EF4130', pale: '#FDE4E1', ink: '#A4231A' },
+        leaf: '#3E9B5F',
+        onion: '#B5487F',
+        fill: '#F1F5F3',
+        line: { DEFAULT: '#E3EAE6', strong: '#C9D6D0', dash: '#B9CBC3' },
+        bowl: '#DCE8E2',
+        done: '#8AA399',
+        backdrop: '#E9EFEC',
+      },
+      fontFamily: {
+        sans: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+      },
+      letterSpacing: {
+        heading: '-0.02em',
+        tightest: '-0.03em',
+        number: '-0.04em',
+      },
+      height: { btn: '60px' },
+      borderRadius: { pill: '9999px' },
+    },
+  },
+  plugins: [],
+}
