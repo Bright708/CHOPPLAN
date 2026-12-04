@@ -20,7 +20,9 @@ export const useStore = create(
       seed: null,
       day: 0,
       checked: {},
+      seenWeekTips: false, // the one-time "how your week works" card
 
+      dismissWeekTips: () => set({ seenWeekTips: true }),
       setBudget: (budget) =>
         set((s) => ({ inputs: { ...s.inputs, budget: Math.max(BUDGET.min, Math.min(BUDGET.max, budget)) } })),
       setPeople: (people) => set((s) => ({ inputs: { ...s.inputs, people } })),
@@ -58,7 +60,14 @@ export const useStore = create(
       name: 'chopplan',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ inputs: s.inputs, plan: s.plan, seed: s.seed, day: s.day, checked: s.checked }),
+      partialize: (s) => ({
+        inputs: s.inputs,
+        plan: s.plan,
+        seed: s.seed,
+        day: s.day,
+        checked: s.checked,
+        seenWeekTips: s.seenWeekTips,
+      }),
     },
   ),
 )

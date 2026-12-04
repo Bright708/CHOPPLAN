@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { BackButton, PrimaryButton } from '../components/ui.jsx'
 import MealSheet from '../components/MealSheet.jsx'
+import WeekTips from '../components/WeekTips.jsx'
 import { useStore } from '../store/useStore.js'
 import { useData } from '../data/useData.js'
 import { swapMeal, canSwap, DAY_NAMES } from '../plan/generatePlan.js'
@@ -25,6 +26,8 @@ export default function Week() {
   const day = useStore((s) => s.day)
   const setDay = useStore((s) => s.setDay)
   const updatePlan = useStore((s) => s.updatePlan)
+  const seenWeekTips = useStore((s) => s.seenWeekTips)
+  const dismissWeekTips = useStore((s) => s.dismissWeekTips)
   const { status, data } = useData()
   const [open, setOpen] = useState(null) // { slot }
   const [swapError, setSwapError] = useState(null)
@@ -95,6 +98,14 @@ export default function Week() {
           </div>
         )}
       </div>
+
+      {!seenWeekTips && (
+        <WeekTips
+          hasLeftovers={plan.days.some((d) => d.meals.dinner?.cookExtra)}
+          swaps={plan.maxSwaps}
+          onDismiss={dismissWeekTips}
+        />
+      )}
 
       <div role="tablist" aria-label="Day of the week" className="grid flex-none grid-cols-7 gap-1 px-3 pb-1 pt-4 min-[390px]:gap-1.5 min-[390px]:px-4">
         {DAY_NAMES.map((name, i) => {
