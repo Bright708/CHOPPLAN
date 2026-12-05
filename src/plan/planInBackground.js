@@ -1,4 +1,4 @@
-import { generatePlan, cheapestPlan } from './generatePlan.js'
+import { runPlanner } from './runPlanner.js'
 
 let worker = null
 let nextId = 0
@@ -30,7 +30,7 @@ function getWorker() {
 // cheapestPlan(inputs, data, seed), computed in a Web Worker when available.
 export function planInBackground(inputs, data, seed, { cheapest = false } = {}) {
   const w = getWorker()
-  if (!w) return Promise.resolve().then(() => (cheapest ? cheapestPlan : generatePlan)(inputs, data, seed))
+  if (!w) return Promise.resolve().then(() => runPlanner({ inputs, data, seed, cheapest }))
   const id = ++nextId
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject })

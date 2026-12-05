@@ -185,6 +185,11 @@ export default function Market() {
             Meals you buy from sellers (about GH¢{cedisUp(plan.boughtTotal)} this week) are not on this list.
           </p>
         )}
+        {plan.leftovers?.length > 0 && (
+          <p className="mt-2 text-[15px] leading-[1.4] text-green-soft">
+            Left over for next week: {plan.leftovers.map((l) => l.name).join(', ')}.
+          </p>
+        )}
       </div>
 
       {saveError && <p role="alert" className="flex-none px-6 pb-1 text-[15px] font-semibold text-red-ink">{saveError}</p>}

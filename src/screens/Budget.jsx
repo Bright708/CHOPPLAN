@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import Bowl from '../components/Bowl.jsx'
 import { PrimaryButton, StepHeader, Screen } from '../components/ui.jsx'
 import { useStore, BUDGET } from '../store/useStore.js'
@@ -17,6 +18,11 @@ export default function Budget() {
   const setPeople = useStore((s) => s.setPeople)
   const toggleMeal = useStore((s) => s.toggleMeal)
   const count = Object.values(meals).filter(Boolean).length
+  // Starting a new plan: pre-tick what was left over last week (it changes the cheapest week).
+  const applyCarryOver = useStore((s) => s.applyCarryOver)
+  useEffect(() => {
+    applyCarryOver()
+  }, [applyCarryOver])
   // The cheapest week for these answers, worked out in the background.
   const minBudget = useMinBudget()
   const startsAt = minBudget === null ? null : Math.min(BUDGET.max, roundUpTen(minBudget))

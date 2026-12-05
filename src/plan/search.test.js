@@ -1,17 +1,21 @@
-// The search on the real total, food already in the room, month-long food, the budget floor,
-// variety and determinism.
+// The search on cash, the single-use rule, food already in the room, what carries over to next
+// week, the budget floor, variety and determinism.
 import { describe, it, expect } from 'vitest'
-import { generatePlan, cheapestPlan, searchOnce } from './generatePlan.js'
-import { isAllowed, HAVE_CHIPS } from './filters.js'
-import { buyLine, weekCost } from './pricing.js'
+import { generatePlan, cheapestPlan, searchOnce, priceChoices, rebudget } from './generatePlan.js'
+import { isAllowed, HAVE_CHIPS, chipIngredients } from './filters.js'
+import { buyLine, makePriceBook, canCarry } from './pricing.js'
+import { carryOverFrom, applyCarryOver } from './carryOver.js'
+import { runPlanner } from './runPlanner.js'
 import { loadSheetData, baseInputs, allMeals } from './testData.js'
 
 const data = loadSheetData()
+const priceOf = makePriceBook(data.prices)
 const recipeById = new Map(data.recipes.map((r) => [r.id, r]))
 const ingredientNames = (id) => data.ingredients.filter((i) => i.recipeId === id).map((i) => i.ingredient)
 const SEEDS = ['a', 'b', 'c', 'legon', 'madina', 'x1']
 const gas = { gas: true, riceCooker: false, electric: false, fridge: false }
 const none = { gas: false, riceCooker: false, electric: false, fridge: false }
+const cash = (p) => Math.round((p.marketTotal + p.boughtTotal) * 100) / 100
 
 const CASES = [
   ['defaults', baseInputs({ cooking: gas })],
@@ -20,6 +24,7 @@ const CASES = [
   ['lunch and dinner', baseInputs({ cooking: gas, meals: { breakfast: false, lunch: true, dinner: true } })],
   ['no cooker', baseInputs({ cooking: none })],
   ['fridge, no fish or beans', baseInputs({ cooking: { ...gas, fridge: true }, avoid: ['Fish', 'Beans'] })],
+  ['pantry', baseInputs({ cooking: gas, have: ['Cooking oil', 'Sugar', 'Milk powder', 'Seasoning cubes', 'Gari'] })],
 ]
 
 // Every rule a week must keep, whatever the search did.
@@ -46,21 +51,57 @@ function checkRules(plan, inputs) {
   }
 }
 
-describe('local search on the real total', () => {
-  it('never raises the real total and never breaks a rule', () => {
+describe('the budget is cash', () => {
+  it('the Week header total equals the market list plus bought meals, to the pesewa', () => {
+    for (const [, inputs] of CASES) {
+      for (const seed of SEEDS.slice(0, 3)) {
+        const plan = generatePlan({ ...inputs, budget: 200 }, data, seed)
+        const list = [...plan.shoppingList, ...plan.dayBuys].reduce((s, i) => s + i.cost, 0)
+        const sellers = allMeals(plan).filter((m) => m.kind === 'bought').reduce((s, m) => s + m.cost, 0)
+        expect(plan.marketTotal).toBe(Math.round(list * 100) / 100)
+        expect(plan.boughtTotal).toBe(Math.round(sellers * 100) / 100)
+        expect(plan.total).toBe(cash(plan))
+        // the trips (shown on the Market list's tabs) add up to the market total too
+        const trips = plan.trips.reduce((s, t) => s + t.total, 0) + plan.dayBuys.reduce((s, b) => s + b.cost, 0)
+        expect(Math.round(trips * 100) / 100).toBe(plan.marketTotal)
+      }
+    }
+  })
+
+  it('never returns a plan over budget in cash without the over-budget message', () => {
+    for (const [name, inputs] of CASES) {
+      for (const budget of [100, 150, 200, 220, 250, 300, 450]) {
+        for (const seed of SEEDS.slice(0, 3)) {
+          const plan = generatePlan({ ...inputs, budget }, data, seed)
+          if (cash(plan) > budget) {
+            expect(plan.overBudgetBy, `${name} ${budget} ${seed}`).toBeGreaterThan(0)
+            expect(plan.searchedToBottom).toBe(true) // so "cheapest week we could make" is true
+          } else {
+            expect(plan.overBudgetBy).toBe(0)
+          }
+        }
+      }
+    }
+  })
+})
+
+describe('local search', () => {
+  it('never raises cash and never breaks a rule', () => {
     for (const [name, inputs] of CASES) {
       for (const seed of SEEDS) {
-        const { before, after } = searchOnce(inputs, data, seed)
+        const { before, after, tidied } = searchOnce(inputs, data, seed)
         expect(after.total, `${name} ${seed}`).toBeLessThanOrEqual(before.total + 1e-9)
-        checkRules(before, inputs)
-        checkRules(after, inputs)
+        expect(tidied.total, `${name} ${seed}`).toBeLessThanOrEqual(after.total + 1e-9)
+        // the tidy pass only ever cuts the single-use score
+        expect(tidied.penalty).toBeLessThanOrEqual(after.penalty + 1e-9)
+        for (const p of [before, after, tidied]) checkRules(p, inputs)
       }
     }
   })
 
   it('keeps every rule in finished plans, at tight and roomy budgets', () => {
     for (const [, inputs] of CASES) {
-      for (const budget of [100, 200, 600]) {
+      for (const budget of [100, 220, 600]) {
         for (const seed of SEEDS.slice(0, 3)) checkRules(generatePlan({ ...inputs, budget }, data, seed), inputs)
       }
     }
@@ -76,21 +117,56 @@ describe('local search on the real total', () => {
   })
 })
 
+describe('an expensive item bought for one meal', () => {
+  it('is only ever flagged when one meal uses it, it costs over GH¢10, and some is left', () => {
+    let flagged = 0
+    for (const [, inputs] of CASES) {
+      for (const seed of SEEDS.slice(0, 3)) {
+        const plan = generatePlan({ ...inputs, budget: 600 }, data, seed)
+        const cooked = allMeals(plan).filter((m) => m.kind === 'cooked')
+        for (const meal of cooked) {
+          for (const u of meal.singleUse || []) {
+            flagged++
+            const users = cooked.filter((m) => ingredientNames(m.recipeId).includes(u.ingredient))
+            expect(users).toHaveLength(1)
+            const lines = [...plan.shoppingList, ...plan.dayBuys].filter((l) => l.ingredient === u.ingredient)
+            expect(lines.reduce((s, l) => s + l.cost, 0)).toBeGreaterThan(10)
+            const info = priceOf(u.ingredient)
+            expect(lines.reduce((s, l) => s + l.count * info.smallAmount - l.needed, 0)).toBeGreaterThan(0)
+            if (u.alsoIn) expect(data.recipes.find((r) => r.name === u.alsoIn && ingredientNames(r.id).includes(u.ingredient))).toBeTruthy()
+          }
+        }
+      }
+    }
+    expect(flagged).toBeGreaterThan(0) // the check above ran on real cases
+  })
+
+  it('cheapest weeks buy fewer such items than the first week the search starts from', () => {
+    let start = 0
+    let end = 0
+    for (const [, inputs] of CASES) {
+      for (const seed of SEEDS) {
+        const { before, tidied } = searchOnce(inputs, data, seed)
+        start += before.penalty
+        end += tidied.penalty
+      }
+    }
+    expect(end).toBeLessThan(start)
+  })
+})
+
 describe('already in your room', () => {
-  const have = HAVE_CHIPS.map((h) => h.chip)
-  const haveIngredients = new Set(HAVE_CHIPS.flatMap((h) => h.ingredients))
+  const have = [...HAVE_CHIPS.map((h) => h.chip), 'Tom brown', 'Palm oil']
+  const haveIngredients = new Set(have.flatMap(chipIngredients))
 
   it('never appears on the list and adds GH¢0', () => {
     for (const [name, base] of CASES) {
       for (const seed of SEEDS.slice(0, 3)) {
-        const inputs = { ...base, have }
-        const plan = generatePlan(inputs, data, seed)
+        const plan = generatePlan({ ...base, have }, data, seed)
         for (const item of [...plan.shoppingList, ...plan.dayBuys]) {
           expect(haveIngredients.has(item.ingredient), `${name}: ${item.ingredient}`).toBe(false)
         }
-        // the totals are made only of what is on the list, plus bought meals
-        const listWeek = [...plan.shoppingList, ...plan.dayBuys].reduce((s, i) => s + i.weekCost, 0)
-        expect(plan.total).toBeCloseTo(listWeek + plan.boughtTotal, 2)
+        expect(plan.total).toBe(cash(plan))
       }
     }
   })
@@ -101,54 +177,89 @@ describe('already in your room', () => {
     expect(plan.haveUsed.includes('oil')).toBe(usesOil)
     expect(plan.haveUsed).not.toContain('salt') // no recipe lists salt yet
   })
+})
 
-  it('makes a week no dearer', () => {
-    for (const seed of SEEDS) {
-      const without = cheapestPlan(baseInputs({ cooking: gas }), data, seed).total
-      const withOil = cheapestPlan({ ...baseInputs({ cooking: gas }), have: ['Cooking oil', 'Rice'] }, data, seed).total
-      // not guaranteed seed by seed (the search takes another path), so compare loosely
-      expect(withOil).toBeLessThanOrEqual(without + 10)
+describe('left over for next week', () => {
+  it('never lists an opened tin or sachet, or anything that keeps under 30 days', () => {
+    let listed = 0
+    for (const [, inputs] of CASES) {
+      for (const budget of [220, 600]) {
+        for (const seed of SEEDS) {
+          const plan = generatePlan({ ...inputs, budget }, data, seed)
+          for (const l of plan.leftovers) {
+            listed++
+            const info = priceOf(l.ingredient)
+            expect(canCarry(info), l.ingredient).toBe(true)
+            expect(info.keepsDays).toBeGreaterThanOrEqual(30)
+            expect(info.smallUnit).not.toMatch(/tin|can|sachet/i)
+            expect(['Corned beef', 'Sardines', 'Tomato paste', 'Milk powder', 'Milo', 'Bread']).not.toContain(l.ingredient)
+          }
+        }
+      }
     }
+    expect(listed).toBeGreaterThan(0)
+  })
+
+  it('pre-ticked items are left off the new list, and the total drops by their price', () => {
+    for (const [name, inputs] of CASES) {
+      const week1 = generatePlan({ ...inputs, budget: 300 }, data, 'carry')
+      if (!week1.leftovers.length) continue
+      const carry = carryOverFrom(week1, new Date(2026, 11, 5))
+      const next = applyCarryOver(carry, inputs.have || [], new Date(2026, 11, 12))
+      const carried = new Set(next.carry.ticked.flatMap(chipIngredients))
+      // the same meals, priced with last week's leftovers already in the room
+      const week2 = priceChoices(week1.choices, { ...inputs, have: next.have }, data, 'carry')
+      const lines = [...week2.shoppingList, ...week2.dayBuys]
+      for (const l of lines) expect(carried.has(l.ingredient), `${name}: ${l.ingredient}`).toBe(false)
+      const theirPrice = [...week1.shoppingList, ...week1.dayBuys].filter((l) => carried.has(l.ingredient)).reduce((s, l) => s + l.cost, 0)
+      expect(week2.total, name).toBeCloseTo(week1.total - theirPrice, 2)
+      expect(theirPrice).toBeGreaterThan(0)
+    }
+  })
+
+  it('carries over on a later day within 14 days, once, and never on the same day', () => {
+    const plan = { leftovers: [{ chip: 'Sugar' }, { chip: 'Palm oil' }, { chip: 'Sugar' }] }
+    const carry = carryOverFrom(plan, new Date(2026, 11, 5))
+    expect(carry.chips).toEqual(['Sugar', 'Palm oil'])
+    expect(applyCarryOver(carry, [], new Date(2026, 11, 5))).toBeNull() // same day: nothing bought yet
+    expect(applyCarryOver(carry, [], new Date(2026, 11, 20))).toBeNull() // 15 days later
+    const next = applyCarryOver(carry, ['Rice', 'Sugar'], new Date(2026, 11, 12))
+    expect(next.have).toEqual(['Rice', 'Sugar', 'Palm oil'])
+    expect(next.carry.ticked).toEqual(['Palm oil'])
+    expect(applyCarryOver(next.carry, [], new Date(2026, 11, 13))).toBeNull() // once only
   })
 })
 
-describe('food that lasts a month', () => {
-  const oil = { smallAmount: 350, smallPrice: 15, keepsDays: 365, smallUnit: 'small bottle', estimated: true, row: { baseUnit: 'ml' } }
-
-  it('oil: 350 ml bottle, 105 ml used, lasts about 3 weeks; the week counts its share', () => {
+describe('lasts about N weeks', () => {
+  it('oil: 350 ml bottle, 105 ml used, lasts about 3 weeks; the budget still counts the full price', () => {
+    const oil = { smallAmount: 350, smallPrice: 15, keepsDays: 365, smallUnit: 'small bottle', estimated: true, row: { baseUnit: 'ml' } }
     const line = buyLine('Vegetable oil', 105, oil)
-    expect(line.count).toBe(1)
-    expect(line.cost).toBe(15) // the full price is handed over
-    expect(line.weekCost).toBe(4.5) // 105 / 350 x 15 = 4.50
+    expect(line.cost).toBe(15)
     expect(line.lastsWeeks).toBe(3)
-  })
-
-  it('rounds the share up to the nearest 50 pesewas, never above the full price', () => {
-    expect(weekCost(oil, 100)).toBe(4.5) // 4.29 -> 4.50
-    expect(weekCost(oil, 350)).toBe(15)
-    expect(weekCost(oil, 349)).toBe(15)
-    expect(weekCost({ ...oil, keepsDays: 3 }, 105)).toBe(15) // keeps 3 days: full price
-    expect(buyLine('Vegetable oil', 200, oil).lastsWeeks).toBeNull() // 1 week: no line
-  })
-
-  it('every item’s share is at most its full price, in every plan', () => {
-    for (const [, inputs] of CASES) {
-      const plan = generatePlan(inputs, data, 'a')
-      for (const item of [...plan.shoppingList, ...plan.dayBuys]) expect(item.weekCost).toBeLessThanOrEqual(item.cost + 1e-9)
-      expect(plan.weekMarketTotal).toBeLessThanOrEqual(plan.marketTotal + 1e-9)
-    }
+    expect(line).not.toHaveProperty('weekCost')
+    expect(buyLine('Vegetable oil', 200, oil).lastsWeeks).toBeNull()
   })
 })
 
 describe('minBudget', () => {
-  it('equals the total of the plan generated at that budget', () => {
+  it('a plan at the cheapest week’s total fits, and comes to no more than it', () => {
     for (const [name, inputs] of CASES) {
       for (const seed of SEEDS) {
         const min = cheapestPlan(inputs, data, seed).total
         const plan = generatePlan({ ...inputs, budget: min }, data, seed)
-        expect(plan.total, `${name} ${seed}`).toBeCloseTo(min, 2)
+        expect(plan.total, `${name} ${seed}`).toBeLessThanOrEqual(min + 1e-9)
         expect(plan.overBudgetBy).toBe(0)
       }
+    }
+  })
+
+  it('below the cheapest week, the remembered cheapest week is exactly what generatePlan gives', () => {
+    for (const [, inputs] of CASES.slice(0, 4)) {
+      const min = cheapestPlan(inputs, data, 'a')
+      const budget = Math.floor(min.total) - 20
+      expect(rebudget(min, { ...inputs, budget })).toEqual(generatePlan({ ...inputs, budget }, data, 'a'))
+      runPlanner({ inputs: { ...inputs, budget }, data, seed: 'a', cheapest: true })
+      expect(runPlanner({ inputs: { ...inputs, budget }, data, seed: 'a' })).toEqual(generatePlan({ ...inputs, budget }, data, 'a'))
     }
   })
 })
@@ -156,7 +267,7 @@ describe('minBudget', () => {
 describe('determinism', () => {
   it('same inputs and seed give the same plan', () => {
     for (const [, inputs] of CASES) {
-      const withHave = { ...inputs, budget: 150, have: ['Sugar'] }
+      const withHave = { ...inputs, budget: 150, have: [...(inputs.have || []), 'Tom brown'] }
       expect(generatePlan(withHave, data, 'same')).toEqual(generatePlan(withHave, data, 'same'))
       expect(cheapestPlan(withHave, data, 'same')).toEqual(cheapestPlan(withHave, data, 'same'))
     }

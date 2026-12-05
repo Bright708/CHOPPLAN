@@ -31,9 +31,29 @@ export const HAVE_CHIPS = [
   { chip: 'Salt', ingredients: ['Salt'], short: 'salt' },
 ]
 
+const COMMON = new Map(HAVE_CHIPS.map((h) => [h.chip, h]))
+
+// The sheet ingredients one "Already in your room?" chip covers. Chips past the common 8 are
+// named after the ingredient itself.
+export const chipIngredients = (chip) => COMMON.get(chip)?.ingredients ?? [chip]
+// How the list names a chip: "oil", "tom brown".
+export const chipShort = (chip) => COMMON.get(chip)?.short ?? chip.toLowerCase()
+// The chip that covers an ingredient.
+export const chipFor = (ingredient) => HAVE_CHIPS.find((h) => h.ingredients.includes(ingredient))?.chip ?? ingredient
+
+// Every chip: the common 8 first, then everything else that can carry over from one week to
+// the next (`canCarry(info)` from pricing.js), A to Z.
+export function haveChipList(ingredientNames, canCarryIngredient) {
+  const common = new Set(HAVE_CHIPS.flatMap((h) => h.ingredients))
+  const more = [...new Set(ingredientNames)]
+    .filter((n) => !common.has(n) && canCarryIngredient(n))
+    .sort((a, b) => a.localeCompare(b))
+  return { common: HAVE_CHIPS.map((h) => h.chip), more }
+}
+
 // Ingredient names the student already has.
 export function haveIngredients(have) {
-  return new Set(HAVE_CHIPS.filter((h) => (have || []).includes(h.chip)).flatMap((h) => h.ingredients))
+  return new Set((have || []).flatMap(chipIngredients))
 }
 
 // "Something else?" may hold several foods: "garden eggs, waakye".

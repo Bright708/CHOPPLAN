@@ -1,6 +1,7 @@
 import { PrimaryButton, StepHeader, Screen } from '../components/ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { go } from '../router.js'
+import { useMinBudget } from '../plan/useMinBudget.js'
 
 const TOOLS = [
   { id: 'gas', label: 'Gas burner', note: 'One or two rings', icon: 'M12 3c2 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-4 0-7zM4 21h16' },
@@ -13,6 +14,8 @@ export default function Cooking() {
   const cooking = useStore((s) => s.inputs.cooking)
   const toggleCooking = useStore((s) => s.toggleCooking)
   const canCook = cooking.gas || cooking.riceCooker || cooking.electric
+  // Keep the cheapest week for these answers worked out, so planning below it is instant.
+  useMinBudget()
 
   return (
     <Screen className="px-6 pb-8 pt-5">

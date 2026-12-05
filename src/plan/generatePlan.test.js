@@ -38,13 +38,9 @@ function checkInvariants(plan, inputs) {
   expect(plan.marketTotal).toBeCloseTo(listTotal, 2)
   const boughtTotal = meals.filter((m) => m.kind === 'bought').reduce((s, m) => s + m.cost, 0)
   expect(plan.boughtTotal).toBeCloseTo(boughtTotal, 2)
-  // the budget check counts this week's share of the market list; cash is the full list
-  const weekTotal = [...plan.shoppingList, ...plan.dayBuys].reduce((s, i) => s + i.weekCost, 0)
-  expect(plan.weekMarketTotal).toBeCloseTo(weekTotal, 2)
-  expect(plan.weekMarketTotal).toBeLessThanOrEqual(plan.marketTotal + 0.001)
-  expect(plan.total).toBeCloseTo(plan.weekMarketTotal + plan.boughtTotal, 2)
-  expect(plan.cashTotal).toBeCloseTo(plan.marketTotal + plan.boughtTotal, 2)
-  for (const item of [...plan.shoppingList, ...plan.dayBuys]) expect(item.weekCost).toBeLessThanOrEqual(item.cost + 0.001)
+  // the budget is cash: the full market list plus bought meals, to the pesewa
+  expect(plan.total).toBe(Math.round((plan.marketTotal + plan.boughtTotal) * 100) / 100)
+  expect(plan.overBudgetBy).toBeCloseTo(Math.max(0, plan.total - plan.budget), 2)
   expect(plan.marketTotal).toBeGreaterThanOrEqual(plan.perServingTotal - 0.01)
   for (const m of meals.filter((m) => m.kind === 'bought')) expect(recipeById.get(m.recipeId).getIt).toBe('buy')
   for (const m of meals.filter((m) => m.kind === 'cooked')) expect(recipeById.get(m.recipeId).getIt).toBe('cook')

@@ -55,20 +55,28 @@ No code change.
   `Keeps without a fridge (days)`, on the day it is cooked; otherwise, and always for food that keeps
   one day (fresh fish, chicken), it is bought on the day and shown in that meal's sheet. Each trip
   is rounded up on its own.
-- Food that keeps 30 days or more (oil, sugar, rice...) is bought at full price, but the budget
-  check counts only this week's share: used ÷ bought × price, rounded up to 50 pesewas. The Week
-  screen shows that as "This week's food", and "You'll hand over GH¢Z at the market" for the cash.
-- Over budget, a local search on the real total (rounded trips, shares, bought meals) tries every
-  valid alternative for each meal slot (the 8 cheapest per serving) and keeps the best change, in
-  passes until nothing helps (at most 20). It then tries other seeded starting weeks and shakes the
-  best week (changes a few meals at random, seeded) and searches again, until 12 shakes in a row
-  find nothing cheaper. Every change keeps every rule. If nothing fits, the week is the cheapest
-  the search found (`searchedToBottom`), and only then does the app say so.
-- `cheapestPlan` runs the same search to the bottom. The Budget screen runs it in the background
-  with the seed the next plan will use, so "This week starts at about GH¢X" is exactly what a plan
-  at that budget comes to. `BUDGET.default` in `src/store/useStore.js` is the cheapest default week
-  over 300 seeds, rounded up to 10: re-check it when prices change
-  (`cheapestPlan(defaultInputs, data, seed)`).
+- The budget is cash: what the student hands over this week, the market list at full prices
+  (both trips and buys on the day) plus bought meals. That one number is searched on, checked
+  against the budget and shown in the Week header. "Lasts about N weeks" on the list is information only.
+- Left over for next week: food that keeps 30 days or more and can be closed again (not opened
+  tins or sachets), with at least half a small unit left. It is saved with the date; when the
+  student starts a new plan on a later day within 14 days, it is pre-ticked under "Already in your
+  room?" (`src/plan/carryOver.js`). The first 8 chips are the common ones; "More" shows the rest.
+- The search tries, for each meal slot, the 8 cheapest valid recipes per serving and keeps the
+  change that scores best, in passes until nothing helps (at most 20). A change may never raise
+  cash. The score is cash plus a soft penalty for an item over GH¢10 that only one meal uses (a
+  yam tuber for one plate of yam chips), so it prefers giving that item a second meal or swapping
+  the meal out. If the meal stays, its sheet says what is left over and which recipe also uses it.
+  The search then tries other seeded starting weeks and shakes the best week (changes a few meals
+  at random, seeded). If the student's seed misses the target, a fixed "anchor" search runs too,
+  the same for everyone, so the cheapest week hardly depends on the seed. Every change keeps every
+  rule. If nothing fits, the week is the cheapest the search found (`searchedToBottom`), and only
+  then does the app say so; its "Use GH¢X" button sets that budget and plans again.
+- `cheapestPlan` runs the same search to the bottom. The Budget, Cooking and Avoid screens run it
+  in the background with the seed the next plan will use, so "This week starts at about GH¢X" is
+  what a plan at that budget comes to, and planning below it is instant (`src/plan/runPlanner.js`).
+  `BUDGET.default` in `src/store/useStore.js` is the cheapest default week in cash over 300 seeds,
+  rounded up to 10: re-check it when prices change (`cheapestPlan(defaultInputs, data, seed)`).
 - Generation runs in a Web Worker so slow phones don't freeze.
 
 ## Stalls

@@ -110,6 +110,11 @@ export default function MealSheet({ meal, buyToday = [], onClose }) {
                   <p className="mt-1">It doesn&rsquo;t keep without a fridge, so buy it the day you cook.</p>
                 </div>
               )}
+              {(meal.singleUse || []).map((u) => (
+                <p key={u.ingredient} className="mb-4 text-[15px] leading-[1.45] text-green-soft">
+                  You&rsquo;ll have {u.name} left over.{u.alsoIn ? ` ${u.alsoIn} uses it too.` : ''}
+                </p>
+              ))}
               <h3 className="text-[19px] font-extrabold">What you need</h3>
               <ul className="mt-1">
                 {ingredients.map((i) => (

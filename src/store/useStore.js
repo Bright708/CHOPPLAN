@@ -2,10 +2,14 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { itemKey } from '../plan/generatePlan.js'
 import { newSeed } from '../plan/random.js'
+import { carryOverFrom, applyCarryOver } from '../plan/carryOver.js'
 
-// default: the cheapest week for the default answers (1 person, 3 meals, gas burner) across many
-// seeds, rounded up to 10, so nobody starts on an over-budget week. Re-run it when prices change.
-export const BUDGET = { min: 30, max: 600, step: 10, default: 210 }
+// default: the cheapest week in cash for the default answers (1 person, 3 meals, gas burner,
+// nothing avoided, nothing already in the room) across 300 seeds (GH¢219.03 on every one),
+// rounded up to 10, so nobody starts on an over-budget week. Re-check it when prices change.
+export const BUDGET = { min: 30, max: 600, step: 10, default: 220 }
+
+const OLD_DEFAULTS = [150, 210]
 
 export const defaultInputs = {
   budget: BUDGET.default,
@@ -32,9 +36,17 @@ export const useStore = create(
       planSeed: newSeed(),
       // Cheapest week for the current answers: { key, total }, or null while it is being worked out.
       minBudget: null,
+      // Left over from the last plan, for "Already in your room?" next time (see carryOver.js).
+      carryOver: null,
 
       dismissWeekTips: () => set({ seenWeekTips: true }),
       setMinBudget: (minBudget) => set({ minBudget }),
+      // Called when the student starts planning: pre-tick last week's leftovers, once.
+      applyCarryOver: () =>
+        set((s) => {
+          const next = applyCarryOver(s.carryOver, s.inputs.have || [])
+          return next ? { carryOver: next.carry, inputs: { ...s.inputs, have: next.have } } : {}
+        }),
       setBudget: (budget) =>
         set((s) => ({ inputs: { ...s.inputs, budget: Math.max(BUDGET.min, Math.min(BUDGET.max, budget)) } })),
       setPeople: (people) => set((s) => ({ inputs: { ...s.inputs, people } })),
@@ -70,6 +82,7 @@ export const useStore = create(
           checked: {},
           plansMade: s.plansMade + 1,
           seenWeekTips: s.seenWeekTips || s.plansMade >= 1,
+          carryOver: carryOverFrom(plan),
         })),
       updatePlan: (plan) =>
         set((s) => {
@@ -84,19 +97,24 @@ export const useStore = create(
     }),
     {
       name: 'chopplan',
-      version: 3,
-      // Plans before version 3 counted month-long food (oil, sugar) at its full price each week, and
-      // version 1 plans had no trips or bought meals: keep the student's answers, drop the old plan.
+      version: 4,
+      // Keep the student's answers, drop the old plan: version 3 plans checked the budget against
+      // a weekly share of oil and sugar instead of cash, and older ones had no trips or bought
+      // meals. A budget still on an old default (150, then 210) moves to today's default.
       migrate: (state, version) =>
-        version < 3
+        version < 4
           ? {
               ...state,
-              inputs: { ...defaultInputs, ...state.inputs },
+              inputs: {
+                ...defaultInputs,
+                ...state.inputs,
+                budget: OLD_DEFAULTS.includes(state.inputs?.budget) ? BUDGET.default : (state.inputs?.budget ?? BUDGET.default),
+              },
               plan: null,
               seed: null,
               day: 0,
               checked: {},
-              plansMade: state.plan ? 1 : 0,
+              plansMade: state.plansMade ?? (state.plan ? 1 : 0),
             }
           : state,
       storage: createJSONStorage(() => localStorage),
@@ -109,6 +127,7 @@ export const useStore = create(
         seenWeekTips: s.seenWeekTips,
         plansMade: s.plansMade,
         planSeed: s.planSeed,
+        carryOver: s.carryOver,
       }),
     },
   ),

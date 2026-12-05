@@ -48,27 +48,21 @@ export const countFor = (needed, info) => (needed > 1e-9 ? Math.ceil(needed / in
 // Money paid for `needed` of an ingredient bought in one go.
 export const buyCost = (needed, info) => round2(countFor(needed, info) * info.smallPrice)
 
-// Food that keeps this long without a fridge lasts several weeks: a week's plan only counts
-// its share of what is bought.
+// Food that keeps this long without a fridge lasts several weeks.
 export const LONG_KEEP_DAYS = 30
 export const isLongKeep = (info) => (info.keepsDays ?? 0) >= LONG_KEEP_DAYS
 
-const upToHalfCedi = (n) => Math.ceil(n * 2 - 1e-9) / 2
-
-// What `needed` costs this week. Usually the full price paid. For food that keeps a month or
-// more: amount used ÷ amount bought × price, rounded up to the nearest 50 pesewas, and never
-// more than the full price.
-export function weekCost(info, needed) {
-  const full = countFor(needed, info) * info.smallPrice
-  if (!isLongKeep(info)) return full
-  return Math.min(full, upToHalfCedi((needed / info.smallAmount) * info.smallPrice))
-}
+// Can what is left of it carry over to next week? Only food that keeps a month or more, and
+// not once a tin or sachet is opened (opened corned beef or tomato paste does not keep).
+const OPENED_DOES_NOT_KEEP = /\b(tins?|cans?|sachets?)\b/i
+export const canCarry = (info) => !!info && isLongKeep(info) && !OPENED_DOES_NOT_KEEP.test(info.smallUnit || '')
 
 // One market-list line: "6 tomatoes", ¢11.04.
-//   cost       what is handed over at the stall (always the full price)
-//   weekCost   what counts against this week's budget
+//   cost       what is handed over at the stall: always the full price, and the only price the
+//              budget counts
 //   lastsWeeks for food that keeps a month or more: how many weeks this buy lasts at this
-//              week's rate (rounded down), when that is 2 or more; otherwise null
+//              week's rate (rounded down), when that is 2 or more; otherwise null. Information
+//              only: it does not change the budget.
 export function buyLine(ingredient, needed, info) {
   const count = countFor(needed, info)
   const lasts = isLongKeep(info) && needed > 0 ? Math.floor((count * info.smallAmount) / needed + 1e-9) : 0
@@ -79,7 +73,6 @@ export function buyLine(ingredient, needed, info) {
     count,
     words: unitWords(count, info.smallUnit, ingredient),
     cost: round2(count * info.smallPrice),
-    weekCost: round2(weekCost(info, needed)),
     lastsWeeks: lasts >= 2 ? lasts : null,
     estimated: info.estimated,
   }

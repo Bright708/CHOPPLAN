@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PrimaryButton, StepHeader, Screen, Spinner } from '../components/ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { useData } from '../data/useData.js'
 import { planInBackground } from '../plan/planInBackground.js'
-import { otherTerms, HAVE_CHIPS } from '../plan/filters.js'
+import { otherTerms, haveChipList, HAVE_CHIPS } from '../plan/filters.js'
+import { makePriceBook, canCarry } from '../plan/pricing.js'
+import { useMinBudget } from '../plan/useMinBudget.js'
 import { go } from '../router.js'
 
 const FOODS = [
@@ -33,6 +35,24 @@ export default function Avoid() {
         )
       : []
   const n = inputs.avoid.length + typed.length - unknown.length
+
+  // Already in your room: the common 8, then (behind More) everything else that can carry over.
+  const have = inputs.have || []
+  const chips = useMemo(() => {
+    if (status !== 'ready') return { common: HAVE_CHIPS.map((h) => h.chip), more: [] }
+    const priceOf = makePriceBook(data.prices)
+    return haveChipList(data.ingredients.map((i) => i.ingredient), (name) => canCarry(priceOf(name)))
+  }, [status, data])
+  const [showMore, setShowMore] = useState(false)
+  const moreOpen = showMore || chips.more.some((c) => have.includes(c))
+  const carryOver = useStore((s) => s.carryOver)
+  const fromLastWeek = (carryOver?.ticked || []).some((c) => have.includes(c))
+  const applyCarryOver = useStore((s) => s.applyCarryOver)
+  useEffect(() => {
+    applyCarryOver()
+  }, [applyCarryOver])
+  // Keep the cheapest week for these answers worked out, so planning below it is instant.
+  useMinBudget()
 
   async function plan() {
     if (status !== 'ready' || busy) return
@@ -111,8 +131,8 @@ export default function Avoid() {
 
       <h2 id="have-title" className="mt-[26px] text-[17px] font-bold">Already in your room?</h2>
       <div role="group" aria-labelledby="have-title" className="mt-2.5 flex flex-wrap gap-2.5">
-        {HAVE_CHIPS.map(({ chip }) => {
-          const on = (inputs.have || []).includes(chip)
+        {(moreOpen ? [...chips.common, ...chips.more] : chips.common).map((chip) => {
+          const on = have.includes(chip)
           return (
             <button
               key={chip}
@@ -136,7 +156,22 @@ export default function Avoid() {
             </button>
           )
         })}
+        {!moreOpen && chips.more.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setShowMore(true)}
+            className="chip flex h-12 items-center rounded-3xl border-2 border-line-strong bg-white px-[18px] text-[17px] font-semibold"
+          >
+            More
+          </button>
+        )}
       </div>
+      {fromLastWeek && (
+        <p className="mt-2.5 text-[15px] leading-[1.4] text-green-soft">
+          Ticked from last week&rsquo;s list. Untick anything you&rsquo;ve finished.
+        </p>
+      )}
 
       {(status === 'error' || error) && (
         <div role="alert" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-snug text-red-ink">

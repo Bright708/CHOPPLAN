@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react'
 import { BackButton, PrimaryButton } from '../components/ui.jsx'
 import MealSheet from '../components/MealSheet.jsx'
 import WeekTips from '../components/WeekTips.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore, BUDGET } from '../store/useStore.js'
+import { planInBackground } from '../plan/planInBackground.js'
+import { roundUpTen } from '../plan/useMinBudget.js'
 import { useData } from '../data/useData.js'
 import { swapMeal, canSwap, DAY_NAMES } from '../plan/generatePlan.js'
 import { cedisUp, mealsText, peopleText } from '../format.js'
@@ -35,6 +37,8 @@ export default function Week() {
   const updatePlan = useStore((s) => s.updatePlan)
   const seenWeekTips = useStore((s) => s.seenWeekTips)
   const dismissWeekTips = useStore((s) => s.dismissWeekTips)
+  const setBudget = useStore((s) => s.setBudget)
+  const setPlan = useStore((s) => s.setPlan)
   const { status, data } = useData()
   const [open, setOpen] = useState(null) // { slot }
   const [swapError, setSwapError] = useState(null)
@@ -43,18 +47,36 @@ export default function Week() {
   const inputs = plan.inputs
   const slots = SLOTS.filter((s) => inputs.meals[s.key])
   const swapsLeft = plan.maxSwaps - plan.swapsUsed
-  const total = cedisUp(plan.total)
+  // Everything is cash handed over this week. The header is the market (the Market list's
+  // total) plus sellers, as shown under the bar, so the three numbers always add up.
+  const atMarket = cedisUp(plan.marketTotal)
+  const fromSellers = cedisUp(plan.boughtTotal)
+  const total = atMarket + fromSellers
   const over = plan.overBudgetBy > 0
-  // Two-part bar: this week's market food (yellow) and sellers (pale red), as shares of the
-  // budget, or of the total when the week costs more than the budget. Oil, sugar and other food
-  // that lasts a month count only the part this week uses.
+  // The budget that fits this week: the cheapest week for these answers, rounded up to 10.
+  const fitsAt = Math.min(BUDGET.max, roundUpTen(plan.total))
+  const [replanning, setReplanning] = useState(false)
+  // Two-part bar: market (yellow) and sellers (pale red), as shares of the budget, or of the
+  // total when the week costs more than the budget.
   const scale = Math.max(plan.budget, plan.total) || 1
-  const weekMarket = plan.weekMarketTotal ?? plan.marketTotal
-  const marketPct = (weekMarket / scale) * 100
+  const marketPct = (plan.marketTotal / scale) * 100
   const sellersPct = (plan.boughtTotal / scale) * 100
-  // Cash at the market: the full price of everything on the list.
-  const handOver = cedisUp(plan.marketTotal)
-  const showHandOver = handOver !== cedisUp(weekMarket)
+
+  // "Use GH¢X": set the budget and plan again with the same seed and answers.
+  async function useBudget() {
+    if (replanning || status !== 'ready') return
+    setReplanning(true)
+    setSwapError(null)
+    try {
+      setBudget(fitsAt)
+      const next = { ...inputs, budget: fitsAt }
+      setPlan(await planInBackground(next, data, plan.seed), plan.seed)
+    } catch (e) {
+      setSwapError(e.message)
+    } finally {
+      setReplanning(false)
+    }
+  }
 
   function swap(slot) {
     setSwapError(null)
@@ -96,7 +118,7 @@ export default function Week() {
           </button>
         </div>
         <p className="mt-2.5 text-[17px] tabular-nums">
-          This week&rsquo;s food: GH¢{total} of your GH¢{plan.budget}
+          GH¢{total} of your GH¢{plan.budget}
           {plan.usedFallbackPrices && <span className="opacity-75"> (example prices)</span>}
         </p>
         <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-[5px] bg-white/20" aria-hidden="true">
@@ -106,18 +128,15 @@ export default function Week() {
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[15px] tabular-nums">
           <span>
             <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-yellow" aria-hidden="true" />
-            GH¢{cedisUp(weekMarket)} at the market
+            GH¢{atMarket} at the market
           </span>
           {plan.boughtTotal > 0 && (
             <span>
               <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-red-soft" aria-hidden="true" />
-              GH¢{cedisUp(plan.boughtTotal)} from sellers
+              GH¢{fromSellers} from sellers
             </span>
           )}
         </p>
-        {showHandOver && (
-          <p className="mt-1 text-[14px] tabular-nums opacity-90">You&rsquo;ll hand over GH¢{handOver} at the market this week</p>
-        )}
         {over && (
           <div role="status" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-[1.4] text-red-ink">
             <p className="font-bold">This week needs GH¢{cedisUp(plan.overBudgetBy)} more than your budget.</p>
@@ -126,9 +145,22 @@ export default function Week() {
                 ? 'This is the cheapest week we could make. Turn a meal off or raise your budget to fit.'
                 : 'We couldn’t fit this week into your budget. Turn a meal off or raise your budget to fit.'}
             </p>
-            <button type="button" onClick={() => go('budget')} className="mt-1 min-h-11 font-bold underline underline-offset-4">
-              Change my plan
-            </button>
+            <div className="mt-1 flex flex-wrap gap-x-5">
+              {fitsAt > plan.budget && (
+                <button
+                  type="button"
+                  onClick={useBudget}
+                  disabled={replanning || status !== 'ready'}
+                  aria-busy={replanning}
+                  className="min-h-11 font-bold underline underline-offset-4"
+                >
+                  {replanning ? 'Planning…' : `Use GH¢${fitsAt}`}
+                </button>
+              )}
+              <button type="button" onClick={() => go('budget')} className="min-h-11 font-bold underline underline-offset-4">
+                Change my plan
+              </button>
+            </div>
           </div>
         )}
       </div>
