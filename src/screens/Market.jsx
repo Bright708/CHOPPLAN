@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BackButton, Spinner } from '../components/ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { groupByStall, tripItems, itemKey, DAY_FULL } from '../plan/generatePlan.js'
 import { cedisUp, itemPrice } from '../format.js'
-import { saveListImage, whatsAppUrl } from '../share.js'
+import { listImageFile, saveListImage, whatsAppUrl } from '../share.js'
 import Logo from '../components/Logo.jsx'
 
 export default function Market() {
@@ -25,12 +25,33 @@ export default function Market() {
   const pct = total ? Math.round((done / total) * 100) : 0
   const dayBuys = plan.dayBuys ?? []
 
+  // Draw the picture as soon as the list is on screen, so tapping "Save image" can hand it to the
+  // phone straight away (phones only open the share sheet straight after a tap).
+  const imageRef = useRef(null) // Promise<File>
+  useEffect(() => {
+    imageRef.current = null
+    const timer = setTimeout(() => {
+      if (!exportRef.current) return
+      const drawing = listImageFile(exportRef.current)
+      drawing.catch(() => {
+        if (imageRef.current === drawing) imageRef.current = null // try again on tap
+      })
+      imageRef.current = drawing
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [plan])
+  const [preview, setPreview] = useState(null) // object URL of the picture to press and hold
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
+
   async function save() {
     setSaving(true)
     setSaveError(null)
     try {
-      await saveListImage(exportRef.current)
+      const file = await (imageRef.current ?? (imageRef.current = listImageFile(exportRef.current)))
+      const result = await saveListImage(file)
+      if (result === 'show') setPreview(URL.createObjectURL(file))
     } catch {
+      imageRef.current = null
       setSaveError('Could not save the image. Try again, or take a screenshot.')
     } finally {
       setSaving(false)
@@ -213,6 +234,33 @@ export default function Market() {
       </div>
 
       <ExportCard ref={exportRef} plan={plan} />
+
+      {preview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="save-picture-title"
+          className="fixed inset-0 z-50 flex flex-col bg-black/60 p-4"
+          onKeyDown={(e) => e.key === 'Escape' && setPreview(null)}
+        >
+          <div className="mx-auto flex max-h-full w-full max-w-[420px] flex-col rounded-[24px] bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="save-picture-title" className="text-[17px] font-bold">Press and hold the picture to save it</h2>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setPreview(null)}
+                className="h-11 flex-none rounded-full bg-green px-5 text-[16px] font-bold text-white"
+              >
+                Done
+              </button>
+            </div>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+              <img src={preview} alt="Your market list" className="w-full" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
