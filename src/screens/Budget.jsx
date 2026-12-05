@@ -2,6 +2,7 @@ import Bowl from '../components/Bowl.jsx'
 import { PrimaryButton, StepHeader, Screen } from '../components/ui.jsx'
 import { useStore, BUDGET } from '../store/useStore.js'
 import { go } from '../router.js'
+import { useMinBudget, roundUpTen } from '../plan/useMinBudget.js'
 
 const PEOPLE = [['Me', 1, 'Just me'], ['2', 2, '2 people'], ['3', 3, '3 people'], ['4+', 4, '4 or more people']]
 const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner']]
@@ -16,6 +17,10 @@ export default function Budget() {
   const setPeople = useStore((s) => s.setPeople)
   const toggleMeal = useStore((s) => s.toggleMeal)
   const count = Object.values(meals).filter(Boolean).length
+  // The cheapest week for these answers, worked out in the background.
+  const minBudget = useMinBudget()
+  const startsAt = minBudget === null ? null : Math.min(BUDGET.max, roundUpTen(minBudget))
+  const short = minBudget !== null && budget < minBudget
 
   return (
     <Screen className="px-6 pb-8 pt-5">
@@ -38,7 +43,20 @@ export default function Budget() {
           <div className="text-[54px] font-extrabold leading-none tracking-number tabular-nums" aria-live="polite">
             GH¢{budget}
           </div>
-          <div className="mt-1.5 text-[15px] text-green-soft">{bowlNote(budget)}</div>
+          {short ? (
+            <div className="mt-1.5 text-[15px] text-green-soft" aria-live="polite">
+              This week starts at about GH¢{startsAt}
+              <button
+                type="button"
+                onClick={() => setBudget(startsAt)}
+                className="-my-3 ml-1.5 inline-flex min-h-11 items-center font-bold text-green underline underline-offset-4"
+              >
+                Use GH¢{startsAt}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-1.5 text-[15px] text-green-soft">{bowlNote(budget)}</div>
+          )}
         </div>
         <button
           type="button"

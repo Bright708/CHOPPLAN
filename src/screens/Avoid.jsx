@@ -3,8 +3,7 @@ import { PrimaryButton, StepHeader, Screen, Spinner } from '../components/ui.jsx
 import { useStore } from '../store/useStore.js'
 import { useData } from '../data/useData.js'
 import { planInBackground } from '../plan/planInBackground.js'
-import { newSeed } from '../plan/random.js'
-import { otherTerms } from '../plan/filters.js'
+import { otherTerms, HAVE_CHIPS } from '../plan/filters.js'
 import { go } from '../router.js'
 
 const FOODS = [
@@ -16,6 +15,8 @@ export default function Avoid() {
   const inputs = useStore((s) => s.inputs)
   const toggleAvoid = useStore((s) => s.toggleAvoid)
   const setOther = useStore((s) => s.setOther)
+  const toggleHave = useStore((s) => s.toggleHave)
+  const planSeed = useStore((s) => s.planSeed)
   const setPlan = useStore((s) => s.setPlan)
   const { status, data, error: dataError, retry } = useData()
   const [busy, setBusy] = useState(false)
@@ -38,7 +39,8 @@ export default function Avoid() {
     setBusy(true)
     setError(null)
     try {
-      const seed = newSeed()
+      // the same seed the Budget screen used for “This week starts at about…”
+      const seed = planSeed
       const result = await planInBackground(inputs, data, seed)
       setPlan(result, seed)
       go('week')
@@ -106,6 +108,35 @@ export default function Avoid() {
           None of our recipes use {unknown.map((t) => `“${t}”`).join(' or ')}, so that changes nothing. Check the spelling, or try another word.
         </p>
       )}
+
+      <h2 id="have-title" className="mt-[26px] text-[17px] font-bold">Already in your room?</h2>
+      <div role="group" aria-labelledby="have-title" className="mt-2.5 flex flex-wrap gap-2.5">
+        {HAVE_CHIPS.map(({ chip }) => {
+          const on = (inputs.have || []).includes(chip)
+          return (
+            <button
+              key={chip}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggleHave(chip)}
+              className={`chip flex h-12 items-center gap-2 rounded-3xl border-2 pl-3 pr-[18px] text-[17px] font-semibold ${on ? 'border-[#3E9B5F] bg-[#E3F1E8]' : 'border-line-strong bg-white'}`}
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border-2"
+                style={{ background: on ? '#3E9B5F' : '#FFFFFF', borderColor: on ? '#3E9B5F' : '#0F4D3A' }}
+              >
+                {on && (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
+              </span>
+              {chip}
+            </button>
+          )
+        })}
+      </div>
 
       {(status === 'error' || error) && (
         <div role="alert" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-snug text-red-ink">

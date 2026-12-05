@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generatePlan, swapMeal, groupByStall, MAX_SWAPS, DAY_NAMES } from './generatePlan.js'
+import { generatePlan, cheapestPlan, swapMeal, groupByStall, MAX_SWAPS, DAY_NAMES } from './generatePlan.js'
 import { AVOID_CHIPS, isAllowed } from './filters.js'
 import { makePriceBook, buyLine } from './pricing.js'
 import { loadSheetData, baseInputs, allMeals } from './testData.js'
@@ -38,7 +38,13 @@ function checkInvariants(plan, inputs) {
   expect(plan.marketTotal).toBeCloseTo(listTotal, 2)
   const boughtTotal = meals.filter((m) => m.kind === 'bought').reduce((s, m) => s + m.cost, 0)
   expect(plan.boughtTotal).toBeCloseTo(boughtTotal, 2)
-  expect(plan.total).toBeCloseTo(plan.marketTotal + plan.boughtTotal, 2)
+  // the budget check counts this week's share of the market list; cash is the full list
+  const weekTotal = [...plan.shoppingList, ...plan.dayBuys].reduce((s, i) => s + i.weekCost, 0)
+  expect(plan.weekMarketTotal).toBeCloseTo(weekTotal, 2)
+  expect(plan.weekMarketTotal).toBeLessThanOrEqual(plan.marketTotal + 0.001)
+  expect(plan.total).toBeCloseTo(plan.weekMarketTotal + plan.boughtTotal, 2)
+  expect(plan.cashTotal).toBeCloseTo(plan.marketTotal + plan.boughtTotal, 2)
+  for (const item of [...plan.shoppingList, ...plan.dayBuys]) expect(item.weekCost).toBeLessThanOrEqual(item.cost + 0.001)
   expect(plan.marketTotal).toBeGreaterThanOrEqual(plan.perServingTotal - 0.01)
   for (const m of meals.filter((m) => m.kind === 'bought')) expect(recipeById.get(m.recipeId).getIt).toBe('buy')
   for (const m of meals.filter((m) => m.kind === 'cooked')) expect(recipeById.get(m.recipeId).getIt).toBe('cook')
@@ -265,11 +271,11 @@ describe('market list and money', () => {
 
   it('total is within budget whenever a fitting plan exists', () => {
     for (const people of [1, 2]) {
-      // the cheapest plan the generator can find, across seeds
-      const floor = Math.min(...SEEDS.map((s) => generatePlan(baseInputs({ people, budget: 1 }), data, s).total))
-      for (const extra of [0, 5, 20, 60]) {
-        const budget = Math.ceil(floor) + extra
-        for (const seed of SEEDS) {
+      for (const seed of SEEDS) {
+        // the cheapest week the search finds with this seed
+        const floor = cheapestPlan(baseInputs({ people }), data, seed).total
+        for (const extra of [0, 0.5, 5, 20, 60]) {
+          const budget = floor + extra
           const plan = generatePlan(baseInputs({ people, budget }), data, seed)
           expect(plan.total, `people ${people}, budget ${budget}, seed ${seed}`).toBeLessThanOrEqual(budget)
           expect(plan.overBudgetBy).toBe(0)

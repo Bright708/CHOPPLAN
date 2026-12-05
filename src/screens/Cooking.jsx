@@ -31,6 +31,8 @@ export default function Cooking() {
               type="button"
               role="switch"
               aria-checked={on}
+              aria-label={t.label}
+              aria-describedby={`tool-note-${t.id}`}
               onClick={() => toggleCooking(t.id)}
               className="flex items-center gap-4 border-b-[1.5px] border-line bg-transparent py-4 text-left"
             >
@@ -41,7 +43,7 @@ export default function Cooking() {
               </span>
               <span className="flex flex-1 flex-col gap-0.5">
                 <span className="text-[19px] font-bold">{t.label}</span>
-                <span className="text-[15px] text-green-soft">{t.note}</span>
+                <span id={`tool-note-${t.id}`} className="text-[15px] text-green-soft">{t.note}</span>
               </span>
               <span className={`relative h-8 w-[54px] flex-none rounded-2xl ${on ? 'bg-green' : 'bg-line-strong'}`}>
                 <span className="knob absolute left-1 top-1 h-6 w-6 rounded-xl bg-white" style={{ transform: `translateX(${on ? 22 : 0}px)` }} />
@@ -60,8 +62,8 @@ export default function Cooking() {
           {!canCook
             ? 'Nothing to cook on? We can still plan no-cook meals like kenkey and fish, but there are only a few.'
             : cooking.fridge
-              ? 'With a fridge, we can plan fish, chicken and fresh vegetables for later in the week.'
-              : 'No fridge? We put fresh tomatoes, fish and kontomire early in the week and keep the rest dry.'}
+              ? 'With a fridge, you can buy everything in one market trip.'
+              : 'No fridge? We split your market list into two trips, so tomatoes and greens are still fresh when you cook them.'}
         </p>
       </div>
 

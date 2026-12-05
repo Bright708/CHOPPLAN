@@ -41,8 +41,10 @@ No code change.
   loosened to save money.
 - A dinner that makes leftovers is cooked for double and becomes the next day's lunch.
 - A recipe is cooked at most twice a week and never on two days in a row. Days a dish is eaten as
-  leftovers also count for "two days in a row", so no dish is eaten four days running.
+  leftovers also count for "two days in a row", so no dish is eaten four days running. No recipe
+  fills more than 3 of the 14 lunch and dinner slots, leftovers included.
   If too few recipes fit (for example rice cooker only), repeats are relaxed and the Week screen says so.
+- "Already in your room?" (Avoid screen): those items are left off the list and cost nothing.
 - "Buy outside" meals cost `Price outside` per person, add nothing to the market list, need
   nothing to cook on and never make leftovers. The planner keeps to about one a day unless
   nothing cooked fits (for example, with no cooker at all).
@@ -52,12 +54,21 @@ No code change.
   Wednesday to Friday). Food is only put on a trip if it is still good, by
   `Keeps without a fridge (days)`, on the day it is cooked; otherwise, and always for food that keeps
   one day (fresh fish, chicken), it is bought on the day and shown in that meal's sheet. Each trip
-  is rounded up on its own, and the budget check uses that rounded total plus bought meals.
-- Over budget, the planner swaps meals for cheaper ones until it fits, tries a few seeded
-  starting weeks when it is close, then shakes the best week (changes a few meals at random,
-  seeded) and makes it cheaper again. If nothing fits it returns the cheapest week it found with
-  `overBudgetBy`. This is a search, not an exact solver: on a budget right at the cheapest possible
-  week it can still miss by a few cedis, though it found every fitting week in my checks.
+  is rounded up on its own.
+- Food that keeps 30 days or more (oil, sugar, rice...) is bought at full price, but the budget
+  check counts only this week's share: used ÷ bought × price, rounded up to 50 pesewas. The Week
+  screen shows that as "This week's food", and "You'll hand over GH¢Z at the market" for the cash.
+- Over budget, a local search on the real total (rounded trips, shares, bought meals) tries every
+  valid alternative for each meal slot (the 8 cheapest per serving) and keeps the best change, in
+  passes until nothing helps (at most 20). It then tries other seeded starting weeks and shakes the
+  best week (changes a few meals at random, seeded) and searches again, until 12 shakes in a row
+  find nothing cheaper. Every change keeps every rule. If nothing fits, the week is the cheapest
+  the search found (`searchedToBottom`), and only then does the app say so.
+- `cheapestPlan` runs the same search to the bottom. The Budget screen runs it in the background
+  with the seed the next plan will use, so "This week starts at about GH¢X" is exactly what a plan
+  at that budget comes to. `BUDGET.default` in `src/store/useStore.js` is the cheapest default week
+  over 300 seeds, rounded up to 10: re-check it when prices change
+  (`cheapestPlan(defaultInputs, data, seed)`).
 - Generation runs in a Web Worker so slow phones don't freeze.
 
 ## Stalls

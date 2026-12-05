@@ -7,14 +7,14 @@ export default function WeekTips({ hasLeftovers, swaps, onDismiss }) {
   }
 
   return (
-    <section aria-labelledby="week-tips-title" className="mx-6 mt-4 flex-none rounded-[20px] bg-yellow-pale p-4">
+    <section aria-labelledby="week-tips-title" className="mx-6 mt-3 flex-none rounded-[20px] bg-yellow-pale px-4 py-3">
       <div className="flex items-start justify-between gap-3">
-        <h2 id="week-tips-title" className="pt-2.5 text-[19px] font-extrabold">How your week works</h2>
+        <h2 id="week-tips-title" className="pt-2 text-[19px] font-extrabold">How your week works</h2>
         <button type="button" onClick={dismiss} className="h-11 flex-none rounded-full bg-green px-5 text-[16px] font-bold text-white">
           Got it
         </button>
       </div>
-      <ul className="mt-1.5 flex flex-col gap-1.5 text-[15px] leading-[1.35]">
+      <ul className="mt-1 flex flex-col gap-1 text-[15px] leading-[1.35]">
         {hasLeftovers && (
           <li>
             <span className="mr-1 inline-flex h-6 items-center rounded-xl bg-white px-2 text-[13px] font-bold text-yellow-ink">

@@ -45,11 +45,16 @@ export default function Week() {
   const swapsLeft = plan.maxSwaps - plan.swapsUsed
   const total = cedisUp(plan.total)
   const over = plan.overBudgetBy > 0
-  // Two-part bar: market (yellow) and sellers (pale red), as shares of the budget, or of the
-  // total when the week costs more than the budget.
+  // Two-part bar: this week's market food (yellow) and sellers (pale red), as shares of the
+  // budget, or of the total when the week costs more than the budget. Oil, sugar and other food
+  // that lasts a month count only the part this week uses.
   const scale = Math.max(plan.budget, plan.total) || 1
-  const marketPct = (plan.marketTotal / scale) * 100
+  const weekMarket = plan.weekMarketTotal ?? plan.marketTotal
+  const marketPct = (weekMarket / scale) * 100
   const sellersPct = (plan.boughtTotal / scale) * 100
+  // Cash at the market: the full price of everything on the list.
+  const handOver = cedisUp(plan.marketTotal)
+  const showHandOver = handOver !== cedisUp(weekMarket)
 
   function swap(slot) {
     setSwapError(null)
@@ -91,7 +96,7 @@ export default function Week() {
           </button>
         </div>
         <p className="mt-2.5 text-[17px] tabular-nums">
-          GH¢{total} of your GH¢{plan.budget}
+          This week&rsquo;s food: GH¢{total} of your GH¢{plan.budget}
           {plan.usedFallbackPrices && <span className="opacity-75"> (example prices)</span>}
         </p>
         <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-[5px] bg-white/20" aria-hidden="true">
@@ -101,7 +106,7 @@ export default function Week() {
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[15px] tabular-nums">
           <span>
             <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-yellow" aria-hidden="true" />
-            GH¢{cedisUp(plan.marketTotal)} at the market
+            GH¢{cedisUp(weekMarket)} at the market
           </span>
           {plan.boughtTotal > 0 && (
             <span>
@@ -110,11 +115,16 @@ export default function Week() {
             </span>
           )}
         </p>
+        {showHandOver && (
+          <p className="mt-1 text-[14px] tabular-nums opacity-90">You&rsquo;ll hand over GH¢{handOver} at the market this week</p>
+        )}
         {over && (
           <div role="status" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-[1.4] text-red-ink">
             <p className="font-bold">This week needs GH¢{cedisUp(plan.overBudgetBy)} more than your budget.</p>
             <p className="mt-1">
-              This is the cheapest week we could make. Turn a meal off or raise your budget to fit.
+              {plan.searchedToBottom
+                ? 'This is the cheapest week we could make. Turn a meal off or raise your budget to fit.'
+                : 'We couldn’t fit this week into your budget. Turn a meal off or raise your budget to fit.'}
             </p>
             <button type="button" onClick={() => go('budget')} className="mt-1 min-h-11 font-bold underline underline-offset-4">
               Change my plan

@@ -10,8 +10,8 @@
 // Money is always what actually leaves the student's pocket: market items are counted in the
 // small units students buy ("6 tomatoes"), per shopping trip, rounded up; bought meals cost
 // their outside price per person. The budget check uses that total.
-import { isAllowed } from './filters.js'
-import { makePriceBook, buyLine, round2 } from './pricing.js'
+import { isAllowed, haveIngredients, HAVE_CHIPS } from './filters.js'
+import { makePriceBook, buyLine, weekCost, round2 } from './pricing.js'
 import { makeRng, shuffle } from './random.js'
 import { stallOf, STALLS, DEFAULT_STALL } from '../data/stalls.js'
 
@@ -27,15 +27,19 @@ const MEAL_TAG = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' }
 // fits (for example, with nothing to cook on).
 const BOUGHT_PER_DAY = 1
 
+// How many alternative recipes the search tries per meal slot (the cheapest per serving).
+const CANDIDATES_PER_SLOT = 8
+
 // Repeat rules, strictest first. Looser levels are only used when too few recipes pass the
 // filters to fill the week (for example: rice cooker only). The avoid list is never loosened.
-//   max: most times one recipe is planned in a week
-//   gap: 1 = not on two days in a row, 0 = not twice in one day, -1 = no limit
+//   max:   most times one recipe is planned in a week
+//   mains: most of the 14 lunch and dinner slots one recipe may fill, leftovers included
+//   gap:   1 = not on two days in a row, 0 = not twice in one day, -1 = no limit
 const LEVELS = [
-  { max: 2, gap: 1 },
-  { max: 3, gap: 0 },
-  { max: DAYS, gap: 0 },
-  { max: Infinity, gap: -1 },
+  { max: 2, mains: 3, gap: 1 },
+  { max: 3, mains: 3, gap: 0 },
+  { max: DAYS, mains: 3, gap: 0 },
+  { max: Infinity, mains: Infinity, gap: -1 },
 ]
 
 // ---------------------------------------------------------------- shopping trips
@@ -77,12 +81,14 @@ function makeContext(inputs, data) {
   const byId = new Map(data.recipes.map((r) => [r.id, r]))
   const names = (r) => (ingredientsOf.get(r.id) || []).map((i) => i.ingredient)
   const isBuy = (r) => r?.getIt === 'buy'
+  // "Already in your room?": never bought, never priced, costs nothing this week.
+  const have = haveIngredients(inputs.have)
   // A recipe can only be planned if its price is known: bought meals need "Price outside",
   // cooked meals need a price for every ingredient. Missing prices are never guessed.
   const priced = (r) =>
     isBuy(r)
       ? r.priceOutside !== null && r.priceOutside !== undefined
-      : (ingredientsOf.get(r.id) || []).length > 0 && ingredientsOf.get(r.id).every((i) => priceOf(i.ingredient))
+      : (ingredientsOf.get(r.id) || []).length > 0 && ingredientsOf.get(r.id).every((i) => have.has(i.ingredient) || priceOf(i.ingredient))
   const allowed = data.recipes.filter((r) => isAllowed(r, names(r), inputs) && priced(r))
 
   const people = Math.max(1, Math.min(4, Math.round(inputs.people || 1)))
@@ -92,7 +98,7 @@ function makeContext(inputs, data) {
       const r = byId.get(id)
       const c = isBuy(r)
         ? r.priceOutside
-        : (ingredientsOf.get(id) || []).reduce((sum, i) => sum + i.qtyPerServing * priceOf(i.ingredient).unitPrice, 0)
+        : (ingredientsOf.get(id) || []).reduce((sum, i) => (have.has(i.ingredient) ? sum : sum + i.qtyPerServing * priceOf(i.ingredient).unitPrice), 0)
       costCache.set(id, c)
     }
     return costCache.get(id)
@@ -112,6 +118,28 @@ function makeContext(inputs, data) {
   const pools = {}
   for (const slot of SLOTS) pools[slot] = allowed.filter((r) => r.meals.includes(MEAL_TAG[slot])).map((r) => r.id)
 
+  // Fast pricing for the search: every ingredient gets a number, every recipe a list of
+  // (ingredient number, amount per serving), and each ingredient a trip/day bucket per day.
+  const ingNames = [...new Set(data.ingredients.map((i) => i.ingredient))].filter((n) => !have.has(n) && priceOf(n))
+  const ingIndex = new Map(ingNames.map((n, i) => [n, i]))
+  const infos = ingNames.map((n) => priceOf(n))
+  const bucketOfIng = new Int8Array(ingNames.length * DAYS)
+  infos.forEach((info, i) => ALL_DAYS.forEach((d) => (bucketOfIng[i * DAYS + d] = bucketFor(info, d, fridge))))
+  const vecs = new Map()
+  for (const r of allowed) {
+    if (isBuy(r)) continue
+    const list = (ingredientsOf.get(r.id) || []).filter((i) => ingIndex.has(i.ingredient))
+    vecs.set(r.id, { idx: Int32Array.from(list.map((i) => ingIndex.get(i.ingredient))), qty: Float64Array.from(list.map((i) => i.qtyPerServing)) })
+  }
+  const size = ingNames.length * BUCKETS
+  const boughtIds = new Set(data.recipes.filter(isBuy).map((r) => r.id))
+  const fast = { infos, bucketOfIng, vecs, size, scratch: new Float64Array(size), mark: new Uint8Array(size), touched: new Int32Array(size) }
+
+  // What one trip's (or one day's) amount of an ingredient costs this week. Food that keeps a
+  // month or more (oil, sugar, rice...) only counts this week's share of what is bought; the
+  // student still hands over the full price (see assemble()).
+  const bucketCost = (info, amount) => (amount > 1e-9 ? weekCost(info, amount) : 0)
+
   return {
     inputs,
     byId,
@@ -119,7 +147,15 @@ function makeContext(inputs, data) {
     priceOf,
     costPerServing,
     bucketsOf,
-    isBought: (id) => isBuy(byId.get(id)),
+    bucketCost,
+    have,
+    fast,
+    // Alternatives the search tries for each slot: the cheapest by cost per serving, to keep
+    // planning fast on mid-range phones.
+    candidates: Object.fromEntries(
+      SLOTS.map((s) => [s, [...pools[s]].sort((a, b) => costPerServing(a) - costPerServing(b) || (a < b ? -1 : 1)).slice(0, CANDIDATES_PER_SLOT)]),
+    ),
+    isBought: (id) => boughtIds.has(id),
     pools,
     meals,
     people,
@@ -185,21 +221,33 @@ function usageIndex(choices, ctx) {
 // Leftovers never count towards how many times a recipe is planned, but at the strictest level
 // they do count as eating it: no cooking jollof the day after eating jollof leftovers.
 function allowedAt(id, d, slot, choices, ctx, level, idx = usageIndex(choices, ctx)) {
-  const { max, gap } = LEVELS[level]
-  const cookedDays = (idx.cooked.get(id) || []).filter((u) => !(u.d === d && u.slot === slot)).map((u) => u.d)
-  if (cookedDays.length >= max) return false
-  if (gap < 0) return true
-  if (level > 0) return !cookedDays.some((e) => Math.abs(e - d) <= gap)
+  const { max, mains, gap } = LEVELS[level]
+  const cooked = idx.cooked.get(id)
+  const leftover = idx.leftover.get(id)
+  // Other times this recipe is planned (the slot being replaced does not count).
+  let count = 0
+  let mainsElsewhere = 0
+  if (cooked) {
+    for (const u of cooked) {
+      if (u.d === d && u.slot === slot) continue
+      count++
+      if (u.slot !== 'breakfast') mainsElsewhere++
+    }
+  }
+  if (count >= max) return false
   // Leftovers that come from the slot being replaced do not count.
-  const leftoverDays = (idx.leftover.get(id) || []).filter(
-    (e) => !(slot === 'dinner' && e === d + 1) && !(slot === 'lunch' && e === d),
-  )
+  const leftoverOk = (e) => !(slot === 'dinner' && e === d + 1) && !(slot === 'lunch' && e === d)
+  if (leftover) for (const e of leftover) if (leftoverOk(e)) mainsElsewhere++
+  const extra = slot === 'dinner' && cooksExtra(slot, ctx.byId.get(id), d, choices, ctx)
+  // lunch and dinner slots this recipe would fill: elsewhere, here, and tomorrow's leftover
+  if (mainsElsewhere + (slot === 'breakfast' ? 0 : 1) + (extra ? 1 : 0) > mains) return false
+  if (gap < 0) return true
   // Compare every day this pot is eaten (today, and tomorrow if it feeds a leftover lunch)
-  // with every other day the recipe is eaten.
-  const eaten = [...cookedDays, ...leftoverDays]
-  const r = ctx.byId.get(id)
-  const mine = slot === 'dinner' && r && cooksExtra(slot, r, d, choices, ctx) ? [d, d + 1] : [d]
-  return !eaten.some((e) => mine.some((m) => Math.abs(e - m) <= gap))
+  // with every other day the recipe is eaten. Leftovers count only at the strictest level.
+  const near = (e) => Math.abs(e - d) <= gap || (level === 0 && extra && Math.abs(e - (d + 1)) <= gap)
+  if (cooked) for (const u of cooked) if (!(u.d === d && u.slot === slot) && near(u.d)) return false
+  if (level === 0 && leftover) for (const e of leftover) if (leftoverOk(e) && near(e)) return false
+  return true
 }
 
 // Strictest repeat level at which a recipe may sit in this slot.
@@ -291,6 +339,7 @@ function dayNeeds(choices, ctx, d) {
     const r = ctx.byId.get(id)
     const servings = servingsFor(slot, r, d, choices, ctx)
     for (const i of ctx.ingredientsOf.get(id) || []) {
+      if (ctx.have.has(i.ingredient)) continue // already in their room
       needed.set(i.ingredient, (needed.get(i.ingredient) || 0) + i.qtyPerServing * servings)
     }
   }
@@ -319,17 +368,44 @@ function ingredientCost(ing, needsByDay, ctx) {
   }
   let cost = 0
   for (let b = 0; b < BUCKETS; b++) {
-    if (sums[b] > 1e-9) cost += Math.ceil(sums[b] / info.smallAmount - 1e-9) * info.smallPrice
+    cost += ctx.bucketCost(info, sums[b], b)
   }
   return cost
 }
 
-// Same total as assemble(), without building lists and words.
+// Calls fn(vector, servings) for each meal cooked on day d (not leftovers, not bought meals).
+function forEachCooked(choices, ctx, d, fn) {
+  for (const slot of SLOTS) {
+    const id = ownRecipe(choices, d, slot, ctx)
+    if (!id || ctx.isBought(id)) continue
+    fn(ctx.fast.vecs.get(id), servingsFor(slot, ctx.byId.get(id), d, choices, ctx))
+  }
+}
+
+// Amount of each ingredient in each trip/day bucket, as one flat array (ingredient * BUCKETS + bucket).
+function weekSums(choices, ctx) {
+  const { size, bucketOfIng } = ctx.fast
+  const sums = new Float64Array(size)
+  for (let d = 0; d < DAYS; d++) {
+    forEachCooked(choices, ctx, d, (v, servings) => {
+      for (let k = 0; k < v.idx.length; k++) {
+        const i = v.idx[k]
+        sums[i * BUCKETS + bucketOfIng[i * DAYS + d]] += v.qty[k] * servings
+      }
+    })
+  }
+  return sums
+}
+
+// Same total as assemble() (this week's share of the market list, plus bought meals), without
+// building lists and words.
 function totalOf(choices, ctx) {
-  const needs = ALL_DAYS.map((d) => dayNeeds(choices, ctx, d))
-  const ings = new Set(needs.flatMap((m) => [...m.keys()]))
+  const sums = weekSums(choices, ctx)
+  const { infos } = ctx.fast
   let total = 0
-  for (const ing of ings) total += ingredientCost(ing, needs, ctx)
+  for (let key = 0; key < sums.length; key++) {
+    if (sums[key] > 1e-9) total += ctx.bucketCost(infos[(key / BUCKETS) | 0], sums[key])
+  }
   for (const d of ALL_DAYS) total += dayBought(choices, ctx, d)
   return round2(total)
 }
@@ -430,98 +506,139 @@ function assemble(choices, ctx) {
     const items = shoppingList.filter((i) => i.trip === key)
     return { ...TRIPS[key], note: key === 'wed' ? wednesdayNote(items, ctx) : TRIPS[key].note, total: sum(items) }
   })
+  const weekSum = (list) => round2(list.reduce((s, i) => s + i.weekCost, 0))
+  // Cash handed over at the market this week (full prices), and the part of it this week uses.
   const marketTotal = round2(sum(shoppingList) + sum(dayBuys))
+  const weekMarketTotal = round2(weekSum(shoppingList) + weekSum(dayBuys))
   boughtTotal = round2(boughtTotal)
+
+  // "Not on your list because you have it: oil, sugar." Only what this week would have used.
+  const cookedIngredients = new Set(
+    days.flatMap((d) => Object.values(d.meals))
+      .filter((m) => m?.kind === 'cooked')
+      .flatMap((m) => (ctx.ingredientsOf.get(m.recipeId) || []).map((i) => i.ingredient)),
+  )
+  const haveUsed = HAVE_CHIPS.filter(
+    (h) => (ctx.inputs.have || []).includes(h.chip) && h.ingredients.some((i) => cookedIngredients.has(i)),
+  ).map((h) => h.short)
+
   return {
     days,
     shoppingList,
     trips,
     dayBuys,
     marketTotal,
+    weekMarketTotal,
     boughtTotal,
-    total: round2(marketTotal + boughtTotal),
+    // The budget check: this week's share of the market list, plus meals bought from sellers.
+    total: round2(weekMarketTotal + boughtTotal),
+    // Cash for the whole week: the full market list, plus meals bought from sellers.
+    cashTotal: round2(marketTotal + boughtTotal),
     perServingTotal: round2(perServingTotal),
+    haveUsed,
     usedFallbackPrices: [...shoppingList, ...dayBuys].some((i) => i.estimated),
   }
 }
 
-// ---------------------------------------------------------------- budget
+// ---------------------------------------------------------------- the search
 
-// While over budget, make the one change that saves the most money: swap a meal for a
-// cheaper recipe that still passes every filter, without loosening the repeat rules or the
-// bought-meal cap. Repeat until the plan fits or no single change helps. Totals are the real,
-// rounded totals (trips, buys on the day, bought meals).
+// Local search on the real total: the market list (whole small units, per trip) plus bought
+// meals. Pass over every meal slot; for each, try every valid alternative recipe and keep the
+// one that lowers the real total most, if any does. A changed dinner re-links tomorrow's
+// leftover lunch. Every change must still pass every rule (avoid list, cooking setup, repeat
+// limits, bought-meal cap). Repeat passes until a pass changes nothing, the week reaches
+// `target`, or MAX_PASSES.
+//
+// Nothing here prefers shared ingredients on purpose: pricing the real list does that by itself
+// (rice already bought for dinner makes rice water nearly free).
 //
 // Changing one meal only touches that day and the next day's lunch (leftovers), so each trial
 // re-counts just the ingredients those two days use.
-function fitBudget(choices, ctx, seed, allowRelax) {
+const MAX_PASSES = 20
+
+function improve(choices, ctx, seed, allowRelax, target) {
   const refill = cheapestOrder(ctx, seed)
+  const { infos, bucketOfIng, scratch, mark, touched } = ctx.fast
   let best = choices
   let bestTotal = totalOf(best, ctx)
-  const bucketCost = (info, amount) => (amount > 1e-9 ? Math.ceil(amount / info.smallAmount - 1e-9) * info.smallPrice : 0)
-  for (let guard = 0; guard < 80 && bestTotal > ctx.budget; guard++) {
-    const idx = usageIndex(best, ctx)
-    const baseNeeds = ALL_DAYS.map((d) => dayNeeds(best, ctx, d))
-    const baseBought = ALL_DAYS.map((d) => dayBought(best, ctx, d))
-    // How much of each ingredient each trip (or day) buys now.
-    const baseSums = new Map()
-    const sumsOf = (ing) => {
-      let s = baseSums.get(ing)
-      if (!s) {
-        s = new Float64Array(BUCKETS)
-        const buckets = ctx.bucketsOf(ing)
-        for (let d = 0; d < DAYS; d++) s[buckets[d]] += baseNeeds[d].get(ing) || 0
-        baseSums.set(ing, s)
+  let state = null
+
+  // Price a change from just the days it touches: take the old days' meals out, put the new
+  // days' meals in, and re-price only the trip buckets that moved.
+  let nt = 0
+  const addDay = (c, dd, sign) =>
+    forEachCooked(c, ctx, dd, (v, servings) => {
+      for (let k = 0; k < v.idx.length; k++) {
+        const i = v.idx[k]
+        const key = i * BUCKETS + bucketOfIng[i * DAYS + dd]
+        if (!mark[key]) { mark[key] = 1; touched[nt++] = key }
+        scratch[key] += sign * v.qty[k] * servings
       }
-      return s
+    })
+  const settle = (sums) => {
+    let delta = 0
+    for (let t = 0; t < nt; t++) {
+      const key = touched[t]
+      const info = infos[(key / BUCKETS) | 0]
+      delta += ctx.bucketCost(info, sums[key] + scratch[key]) - ctx.bucketCost(info, sums[key])
+      scratch[key] = 0
+      mark[key] = 0
     }
-    let move = null
-    for (let d = 0; d < DAYS; d++) {
-      const days = d < DAYS - 1 ? [d, d + 1] : [d]
+    nt = 0
+    return delta
+  }
+
+  for (let pass = 0; pass < MAX_PASSES && bestTotal > target; pass++) {
+    let changed = false
+    for (let d = 0; d < DAYS && bestTotal > target; d++) {
       for (const slot of SLOTS) {
+        if (bestTotal <= target) break
         const current = best[slot][d]
         if (!current) continue
+        if (!state) state = { idx: usageIndex(best, ctx), sums: weekSums(best, ctx) }
+        const { idx, sums } = state
         // never make repeats worse than now, and never loosen them in a week that did not need it
         const limit = allowRelax ? levelOf(current, d, slot, best, ctx, idx) : 0
         const capNow = boughtCapOk(current, d, slot, best, ctx)
-        for (const cand of ctx.pools[slot]) {
+        const boughtBefore = dayBought(best, ctx, d) + (slot === 'dinner' && d < DAYS - 1 ? dayBought(best, ctx, d + 1) : 0)
+        let move = null
+        for (const cand of ctx.candidates[slot]) {
           if (cand === current) continue
           if (limit === 0 ? !allowedAt(cand, d, slot, best, ctx, 0, idx) : levelOf(cand, d, slot, best, ctx, idx) > limit) continue
           if (capNow && !boughtCapOk(cand, d, slot, best, ctx)) continue
-          const trial = cloneChoices(best)
-          trial[slot][d] = cand
-          const notes = { relaxed: false }
-          renormalizeAfter(trial, ctx, refill, notes, d, slot)
-          if (notes.relaxed && !allowRelax) continue
-          // Change in each trip's amounts, from just the two days that changed.
-          const change = new Map() // ing -> Map(bucket -> amount change)
-          let delta = 0
-          for (const dd of days) {
-            const before = baseNeeds[dd]
-            const after = dayNeeds(trial, ctx, dd)
-            const add = (ing, amt) => {
-              if (!amt) return
-              const b = ctx.bucketsOf(ing)[dd]
-              if (!change.has(ing)) change.set(ing, new Map())
-              const m = change.get(ing)
-              m.set(b, (m.get(b) || 0) + amt)
-            }
-            for (const [ing, amt] of after) add(ing, amt - (before.get(ing) || 0))
-            for (const [ing, amt] of before) if (!after.has(ing)) add(ing, -amt)
-            delta += dayBought(trial, ctx, dd) - baseBought[dd]
+          let delta
+          let trial = null
+          if (slot === 'dinner') {
+            // a dinner can change tomorrow's lunch (leftovers), so try it on a copy
+            trial = cloneChoices(best)
+            trial[slot][d] = cand
+            const notes = { relaxed: false }
+            renormalizeAfter(trial, ctx, refill, notes, d, slot)
+            if (notes.relaxed && !allowRelax) continue
+            const days = d < DAYS - 1 ? [d, d + 1] : [d]
+            for (const dd of days) { addDay(best, dd, -1); addDay(trial, dd, 1) }
+            delta = settle(sums) + dayBought(trial, ctx, d) + (d < DAYS - 1 ? dayBought(trial, ctx, d + 1) : 0) - boughtBefore
+          } else {
+            // breakfast and lunch touch nothing else: try it in place
+            addDay(best, d, -1)
+            best[slot][d] = cand
+            addDay(best, d, 1)
+            const boughtAfter = dayBought(best, ctx, d)
+            best[slot][d] = current
+            delta = settle(sums) + boughtAfter - boughtBefore
           }
-          for (const [ing, byBucket] of change) {
-            const info = ctx.priceOf(ing)
-            const sums = sumsOf(ing)
-            for (const [b, amt] of byBucket) delta += bucketCost(info, sums[b] + amt) - bucketCost(info, sums[b])
-          }
-          if (delta < -0.005 && (!move || delta < move.delta)) move = { choices: trial, delta }
+          if (delta < -0.005 && (!move || delta < move.delta)) move = { cand, trial, delta }
+        }
+        if (move) {
+          if (move.trial) best = move.trial
+          else { best = cloneChoices(best); best[slot][d] = move.cand }
+          bestTotal = totalOf(best, ctx)
+          state = null
+          changed = true
         }
       }
     }
-    if (!move) break
-    best = move.choices
-    bestTotal = totalOf(best, ctx)
+    if (!changed) break
   }
   return best
 }
@@ -533,7 +650,7 @@ function finish(choices, ctx, seed, extra) {
   const emptySlots = SLOTS.filter((s) => ctx.meals[s] && ctx.pools[s].length === 0)
   const over = round2(a.total - ctx.budget)
   return {
-    version: 2,
+    version: 3,
     seed,
     inputs: structuredClone(ctx.inputs),
     choices,
@@ -545,16 +662,19 @@ function finish(choices, ctx, seed, extra) {
     swapsLeft: MAX_SWAPS,
     maxSwaps: MAX_SWAPS,
     repeatsRelaxed: false,
+    searchedToBottom: false,
     ...extra,
   }
 }
 
-// How many extra starting plans to try when the first one cannot be brought within budget.
+// How many extra starting weeks to try when the first one does not fit the budget.
 const RESTARTS = 6
 // After that, how many times to shake the best week (change a few meals at random) and
-// make it cheaper again. Buying in whole cups, sachets and loaves makes single swaps get
-// stuck: a cheaper week often needs two meals to share an ingredient at once.
+// search again. Buying in whole cups, sachets and loaves makes single swaps get stuck: a
+// cheaper week often needs two meals to share an ingredient at once.
 const KICKS = 48
+// ...stopping early once this many shakes in a row found nothing cheaper.
+const STALE_KICKS = 12
 
 // Change 2 or 3 random meals to other recipes that pass every filter, without loosening the
 // repeat rules or the bought-meal cap, then let normalize() fix the leftover links.
@@ -585,36 +705,65 @@ function kick(choices, ctx, rng, allowRelax, refill) {
   return trial
 }
 
-export function generatePlan(inputs, data, seed = 'chopplan') {
-  const ctx = makeContext(inputs, data)
-
-  // Start from a varied, shuffled week and make it cheaper only as far as the budget needs.
-  // If that cannot fit, also try a cheapest-first week and a few other shuffles (all seeded),
-  // and keep the first that fits, or else the cheapest found.
+// The whole search. Stops as soon as a week reaches `target`; with target -Infinity it runs to
+// the bottom and returns the cheapest week it can find.
+function search(ctx, seed, target) {
+  // Start from a varied, shuffled week and make it cheaper only as far as the target needs.
   const attempt = (order) => {
     const notes = { relaxed: false }
-    const choices = fitBudget(normalize(emptyChoices(), ctx, order, notes), ctx, seed, notes.relaxed)
+    const choices = improve(normalize(emptyChoices(), ctx, order, notes), ctx, seed, notes.relaxed, target)
     return { choices, total: totalOf(choices, ctx), relaxed: notes.relaxed }
   }
   let best = attempt(shuffledOrder(ctx, seed, 'fill'))
+  // Not there yet: a cheapest-first week and a few other seeded shuffles...
   const others = [() => cheapestOrder(ctx, seed)]
   for (let k = 1; k <= RESTARTS; k++) others.push(() => shuffledOrder(ctx, seed, 'restart' + k))
   for (const makeOrder of others) {
-    if (best.total <= ctx.budget) break
-    if (best.total > ctx.budget * 1.25) break // too far over for another start to close the gap
+    if (best.total <= target) break
     const next = attempt(makeOrder())
     if (next.total < best.total) best = next
   }
+  // ...then shake the best week and search again.
   const rng = makeRng(seed, 'kick')
   const refill = cheapestOrder(ctx, seed)
-  for (let k = 0; k < KICKS && best.total > ctx.budget && best.total <= ctx.budget * 1.25; k++) {
+  for (let k = 0, stale = 0; k < KICKS && stale < STALE_KICKS && best.total > target; k++) {
+    stale++
     const shaken = kick(best.choices, ctx, rng, best.relaxed, refill)
     if (!shaken) continue
-    const choices = fitBudget(shaken, ctx, seed, best.relaxed)
+    const choices = improve(shaken, ctx, seed, best.relaxed, target)
     const total = totalOf(choices, ctx)
-    if (total < best.total) best = { choices, total, relaxed: best.relaxed }
+    if (total < best.total) {
+      best = { choices, total, relaxed: best.relaxed }
+      stale = 0
+    }
   }
-  return finish(best.choices, ctx, seed, { repeatsRelaxed: best.relaxed })
+  // Over the target here means the full search ran and this is the cheapest week it found.
+  return { ...best, searchedToBottom: best.total > target }
+}
+
+export function generatePlan(inputs, data, seed = 'chopplan') {
+  const ctx = makeContext(inputs, data)
+  const best = search(ctx, seed, ctx.budget)
+  return finish(best.choices, ctx, seed, { repeatsRelaxed: best.relaxed, searchedToBottom: best.searchedToBottom })
+}
+
+// For tests: one starting week, and the same week after the local search ran to the bottom.
+export function searchOnce(inputs, data, seed = 'chopplan') {
+  const ctx = makeContext(inputs, data)
+  const notes = { relaxed: false }
+  const start = normalize(emptyChoices(), ctx, shuffledOrder(ctx, seed, 'fill'), notes)
+  const before = finish(cloneChoices(start), ctx, seed, { repeatsRelaxed: notes.relaxed })
+  const after = finish(improve(cloneChoices(start), ctx, seed, notes.relaxed, -Infinity), ctx, seed, { repeatsRelaxed: notes.relaxed })
+  return { before, after }
+}
+
+// The cheapest week the search can find for these answers (budget ignored). With the same
+// seed, generatePlan at a budget of at least this total always fits: it follows the same
+// seeded search and stops as soon as it gets there.
+export function cheapestPlan(inputs, data, seed = 'chopplan') {
+  const ctx = makeContext(inputs, data)
+  const best = search(ctx, seed, -Infinity)
+  return finish(best.choices, ctx, seed, { repeatsRelaxed: best.relaxed, searchedToBottom: true })
 }
 
 // Candidate recipes for a swap, in a stable shuffled order for this plan and swap number.

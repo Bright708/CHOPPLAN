@@ -1,8 +1,11 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { itemKey } from '../plan/generatePlan.js'
+import { newSeed } from '../plan/random.js'
 
-export const BUDGET = { min: 30, max: 600, step: 10, default: 150 }
+// default: the cheapest week for the default answers (1 person, 3 meals, gas burner) across many
+// seeds, rounded up to 10, so nobody starts on an over-budget week. Re-run it when prices change.
+export const BUDGET = { min: 30, max: 600, step: 10, default: 210 }
 
 export const defaultInputs = {
   budget: BUDGET.default,
@@ -11,6 +14,7 @@ export const defaultInputs = {
   cooking: { gas: true, riceCooker: false, electric: false, fridge: false },
   avoid: [],
   other: '',
+  have: [], // "Already in your room?" chips
 }
 
 export const useStore = create(
@@ -22,8 +26,15 @@ export const useStore = create(
       day: 0,
       checked: {},
       seenWeekTips: false, // the one-time "how your week works" card
+      plansMade: 0,
+      // The seed for the next plan. The Budget screen's "This week starts at about…" is worked out
+      // with it too, so that number is exactly what the plan comes to.
+      planSeed: newSeed(),
+      // Cheapest week for the current answers: { key, total }, or null while it is being worked out.
+      minBudget: null,
 
       dismissWeekTips: () => set({ seenWeekTips: true }),
+      setMinBudget: (minBudget) => set({ minBudget }),
       setBudget: (budget) =>
         set((s) => ({ inputs: { ...s.inputs, budget: Math.max(BUDGET.min, Math.min(BUDGET.max, budget)) } })),
       setPeople: (people) => set((s) => ({ inputs: { ...s.inputs, people } })),
@@ -44,8 +55,22 @@ export const useStore = create(
           return { inputs: { ...s.inputs, avoid } }
         }),
       setOther: (other) => set((s) => ({ inputs: { ...s.inputs, other } })),
+      toggleHave: (chip) =>
+        set((s) => {
+          const have = s.inputs.have || []
+          return { inputs: { ...s.inputs, have: have.includes(chip) ? have.filter((c) => c !== chip) : [...have, chip] } }
+        }),
 
-      setPlan: (plan, seed) => set({ plan, seed: seed ?? get().seed, day: 0, checked: {} }),
+      // The tips card shows on the first plan only.
+      setPlan: (plan, seed) =>
+        set((s) => ({
+          plan,
+          seed: seed ?? get().seed,
+          day: 0,
+          checked: {},
+          plansMade: s.plansMade + 1,
+          seenWeekTips: s.seenWeekTips || s.plansMade >= 1,
+        })),
       updatePlan: (plan) =>
         set((s) => {
           // keep ticks only for items that are still on the same trip's list
@@ -59,10 +84,21 @@ export const useStore = create(
     }),
     {
       name: 'chopplan',
-      version: 2,
-      // Version 1 plans had no trips or bought meals: keep the student's answers, drop the old plan.
+      version: 3,
+      // Plans before version 3 counted month-long food (oil, sugar) at its full price each week, and
+      // version 1 plans had no trips or bought meals: keep the student's answers, drop the old plan.
       migrate: (state, version) =>
-        version < 2 ? { ...state, plan: null, seed: null, day: 0, checked: {} } : state,
+        version < 3
+          ? {
+              ...state,
+              inputs: { ...defaultInputs, ...state.inputs },
+              plan: null,
+              seed: null,
+              day: 0,
+              checked: {},
+              plansMade: state.plan ? 1 : 0,
+            }
+          : state,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         inputs: s.inputs,
@@ -71,6 +107,8 @@ export const useStore = create(
         day: s.day,
         checked: s.checked,
         seenWeekTips: s.seenWeekTips,
+        plansMade: s.plansMade,
+        planSeed: s.planSeed,
       }),
     },
   ),

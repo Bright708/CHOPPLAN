@@ -18,6 +18,24 @@ export const AVOID_RULES = {
   'Spicy pepper': { names: [/fresh pepper/, /\bshito\b/], tags: ['spicy'] },
 }
 
+// "Already in your room?": chip -> the sheet ingredients it covers, and how the list names it.
+// Salt is not in the recipe sheet yet, so it changes nothing until it is.
+export const HAVE_CHIPS = [
+  { chip: 'Cooking oil', ingredients: ['Vegetable oil'], short: 'oil' },
+  { chip: 'Sugar', ingredients: ['Sugar'], short: 'sugar' },
+  { chip: 'Milk powder', ingredients: ['Milk powder'], short: 'milk powder' },
+  { chip: 'Seasoning cubes', ingredients: ['Seasoning cube'], short: 'seasoning cubes' },
+  { chip: 'Tomato paste', ingredients: ['Tomato paste'], short: 'tomato paste' },
+  { chip: 'Gari', ingredients: ['Gari'], short: 'gari' },
+  { chip: 'Rice', ingredients: ['Rice'], short: 'rice' },
+  { chip: 'Salt', ingredients: ['Salt'], short: 'salt' },
+]
+
+// Ingredient names the student already has.
+export function haveIngredients(have) {
+  return new Set(HAVE_CHIPS.filter((h) => (have || []).includes(h.chip)).flatMap((h) => h.ingredients))
+}
+
 // "Something else?" may hold several foods: "garden eggs, waakye".
 export function otherTerms(other) {
   return (other || '')

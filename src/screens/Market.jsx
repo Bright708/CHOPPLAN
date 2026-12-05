@@ -138,13 +138,23 @@ export default function Market() {
                       <path d="M5 12l5 5 9-10" />
                     </svg>
                   </span>
-                  <span className={`flex-1 py-1 text-[17px] leading-[1.3] ${on ? 'text-done line-through' : 'font-medium'}`}>{it.words}</span>
+                  <span className="flex-1 py-1">
+                    <span className={`block text-[17px] leading-[1.3] ${on ? 'text-done line-through' : 'font-medium'}`}>{it.words}</span>
+                    {it.lastsWeeks && (
+                      <span className="block text-[14px] leading-[1.3] text-green-soft">Lasts about {it.lastsWeeks} weeks</span>
+                    )}
+                  </span>
                   <span className="text-[17px] font-bold tabular-nums">{itemPrice(it.cost)}</span>
                 </button>
               )
             })}
           </section>
         ))}
+        {plan.haveUsed?.length > 0 && (
+          <p className="mt-3 text-[15px] leading-[1.4] text-green-soft">
+            Not on your list because you have it: {plan.haveUsed.join(', ')}.
+          </p>
+        )}
 
         {dayBuys.length > 0 && (
           <section className="mt-6 rounded-2xl bg-red-pale p-4 text-red-buy" aria-labelledby="day-buys">
