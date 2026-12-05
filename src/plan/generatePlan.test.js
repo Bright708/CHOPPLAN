@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { generatePlan, swapMeal, groupByStall, MAX_SWAPS } from './generatePlan.js'
+import { generatePlan, swapMeal, groupByStall, MAX_SWAPS, DAY_NAMES } from './generatePlan.js'
 import { AVOID_CHIPS, isAllowed } from './filters.js'
-import { makePriceBook, buyIngredient } from './pricing.js'
+import { makePriceBook, buyLine } from './pricing.js'
 import { loadSheetData, baseInputs, allMeals } from './testData.js'
 
 const data = loadSheetData()
+const priceOf = makePriceBook(data.prices)
 const recipeById = new Map(data.recipes.map((r) => [r.id, r]))
 const ingredientNames = (id) => data.ingredients.filter((i) => i.recipeId === id).map((i) => i.ingredient)
 const SEEDS = ['a', 'b', 'c', 'legon', 'madina', 'x1', 'x2', 'x3']
@@ -32,10 +33,15 @@ function checkInvariants(plan, inputs) {
     expect(r.status).not.toBe('Drop it')
     expect(isAllowed(r, ingredientNames(r.id), inputs)).toBe(true)
   }
-  // the market list really is the sum of the cooked meals, rounded up
-  const listTotal = Math.round(plan.shoppingList.reduce((s, i) => s + i.cost, 0) * 100) / 100
-  expect(plan.total).toBeCloseTo(listTotal, 2)
-  expect(plan.total).toBeGreaterThanOrEqual(plan.perServingTotal - 0.01)
+  // money: market (trips + buys on the day) plus bought meals, and rounding only goes up
+  const listTotal = [...plan.shoppingList, ...plan.dayBuys].reduce((s, i) => s + i.cost, 0)
+  expect(plan.marketTotal).toBeCloseTo(listTotal, 2)
+  const boughtTotal = meals.filter((m) => m.kind === 'bought').reduce((s, m) => s + m.cost, 0)
+  expect(plan.boughtTotal).toBeCloseTo(boughtTotal, 2)
+  expect(plan.total).toBeCloseTo(plan.marketTotal + plan.boughtTotal, 2)
+  expect(plan.marketTotal).toBeGreaterThanOrEqual(plan.perServingTotal - 0.01)
+  for (const m of meals.filter((m) => m.kind === 'bought')) expect(recipeById.get(m.recipeId).getIt).toBe('buy')
+  for (const m of meals.filter((m) => m.kind === 'cooked')) expect(recipeById.get(m.recipeId).getIt).toBe('cook')
   // leftovers
   for (const d of plan.days) {
     const lunch = d.meals.lunch
@@ -101,7 +107,8 @@ describe('cooking equipment', () => {
   it('rice cooker only never plans gas-burner meals', () => {
     const inputs = baseInputs({ cooking: { gas: false, riceCooker: true, electric: false, fridge: false } })
     const plan = generatePlan(inputs, data, 'a')
-    for (const m of allMeals(plan)) expect(['Rice cooker', 'No cooking']).toContain(m.cooksWith)
+    // bought meals keep the sheet's "Cooks with" but need nothing to cook on
+    for (const m of allMeals(plan)) if (m.kind !== 'bought') expect(['Rice cooker', 'No cooking']).toContain(m.cooksWith)
     checkInvariants(plan, inputs)
   })
 
@@ -146,7 +153,7 @@ describe('leftover lunches', () => {
       const plan = generatePlan(inputs, data, seed)
       for (const d of plan.days) {
         expect(d.meals.dinner).toBeNull()
-        expect(d.meals.lunch.kind).toBe('cooked')
+        expect(d.meals.lunch.kind).not.toBe('leftover')
         expect(recipeById.get(d.meals.lunch.recipeId).meals).toContain('Lunch')
       }
     }
@@ -167,7 +174,7 @@ describe('variety', () => {
       for (const budget of BUDGETS) {
         const plan = generatePlan(baseInputs({ budget }), data, seed)
         expect(plan.repeatsRelaxed).toBe(false)
-        const cooked = allMeals(plan).filter((m) => m.kind === 'cooked')
+        const cooked = allMeals(plan).filter((m) => m.kind !== 'leftover')
         const byRecipe = new Map()
         for (const m of cooked) byRecipe.set(m.recipeId, [...(byRecipe.get(m.recipeId) || []), m.day])
         for (const [id, days] of byRecipe) {
@@ -200,37 +207,60 @@ describe('market list and money', () => {
   it('market total is at least the per-serving total (rounding only goes up)', () => {
     for (const seed of SEEDS) {
       for (const people of [1, 2, 4]) {
-        const plan = generatePlan(baseInputs({ people, budget: 150 }), data, seed)
-        expect(plan.total).toBeGreaterThanOrEqual(plan.perServingTotal)
-        for (const item of plan.shoppingList) expect(item.buyAmount).toBeGreaterThanOrEqual(item.needed - 1e-9)
+        for (const fridge of [false, true]) {
+          const inputs = baseInputs({ people, budget: 150, cooking: { gas: true, riceCooker: false, electric: false, fridge } })
+          const plan = generatePlan(inputs, data, seed)
+          expect(plan.marketTotal).toBeGreaterThanOrEqual(plan.perServingTotal - 0.01)
+          for (const item of [...plan.shoppingList, ...plan.dayBuys]) {
+            expect(item.count * priceOf(item.ingredient).smallAmount).toBeGreaterThanOrEqual(item.needed - 1e-6)
+          }
+          checkInvariants(plan, inputs)
+        }
       }
     }
   })
 
-  it('rounds packaged goods up to whole packs: 140 g of tomato paste is 2 sachets', () => {
-    const priceOf = makePriceBook(data.prices)
-    const item = buyIngredient('Tomato paste', 140, priceOf)
-    expect(item.label).toBe('2 sachets')
-    expect(item.buyAmount).toBe(140)
-    expect(buyIngredient('Tomato paste', 141, priceOf).label).toBe('3 sachets')
-    expect(buyIngredient('Eggs', 6, priceOf).label).toBe('6')
-    expect(buyIngredient('Spaghetti', 600, priceOf).label).toBe('2 packs')
-    expect(buyIngredient('Sardines', 1, priceOf).label).toBe('1 tin')
-    expect(buyIngredient('Bread', 1.25, priceOf).label).toBe('2 loaves')
-    expect(buyIngredient('Rice', 840, priceOf).label).toBe('900 g')
-    expect(buyIngredient('Rice', 1250, priceOf).label).toBe('1.3 kg')
+  it('counts in the small units students buy, and prices them with "Price per unit"', () => {
+    const line = (ing, amt) => buyLine(ing, amt, priceOf(ing))
+    expect(line('Fresh tomatoes', 460).words).toBe('6 tomatoes')
+    expect(line('Fresh tomatoes', 460).cost).toBeCloseTo(6 * 1.84, 2)
+    expect(line('Tomato paste', 140).words).toBe('2 sachets of tomato paste')
+    expect(line('Tomato paste', 141).words).toBe('3 sachets of tomato paste')
+    expect(line('Rice', 840).words).toBe('4 cups of rice')
+    expect(line('Eggs', 6).words).toBe('6 eggs')
+    // a real market price typed into "Price per unit" wins over the kg price
+    const cheaper = data.prices.map((p) => (p.ingredient === 'Fresh tomatoes' ? { ...p, smallUnitPrice: 1.5 } : p))
+    expect(buyLine('Fresh tomatoes', 460, makePriceBook(cheaper)('Fresh tomatoes')).cost).toBeCloseTo(9, 2)
   })
 
-  it('uses real Madina prices when present and fallback prices otherwise', () => {
-    const priceOf = makePriceBook(data.prices)
-    expect(priceOf('Rice').fallback).toBe(false)
-    expect(priceOf('Rice').unitPrice).toBeCloseTo(14.7 / 1000)
-    expect(priceOf('Onions').fallback).toBe(true)
-    const plan = generatePlan(baseInputs(), data, 'a')
-    expect(plan.usedFallbackPrices).toBe(true)
-    // once every price is filled in, nothing is flagged
-    const allPriced = { ...data, prices: data.prices.map((p) => ({ ...p, price: p.price ?? 5 })) }
-    expect(generatePlan(baseInputs(), allPriced, 'a').usedFallbackPrices).toBe(false)
+  it('the market list never shows grams or kilos', () => {
+    for (const seed of SEEDS.slice(0, 4)) {
+      for (const fridge of [false, true]) {
+        const plan = generatePlan(baseInputs({ cooking: { gas: true, riceCooker: true, electric: false, fridge } }), data, seed)
+        for (const item of [...plan.shoppingList, ...plan.dayBuys]) {
+          expect(item.words, item.ingredient).not.toMatch(/\d\s*(g|kg|ml|l|litres?|grams?)\b/i)
+          expect(item.words).toMatch(/^\d+ /)
+          expect(Number.isInteger(item.count)).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('says "(example prices)" until a price is checked at Madina', () => {
+    expect(generatePlan(baseInputs(), data, 'a').usedFallbackPrices).toBe(true)
+    const checked = { ...data, prices: data.prices.map((p) => ({ ...p, priceStatus: 'Checked at Madina' })) }
+    expect(generatePlan(baseInputs(), checked, 'a').usedFallbackPrices).toBe(false)
+  })
+
+  it('never invents a price: recipes needing a blank price are skipped', () => {
+    const noKontomire = { ...data, prices: data.prices.map((p) => (p.ingredient === 'Kontomire' ? { ...p, price: null } : p)) }
+    for (const seed of SEEDS) {
+      const plan = generatePlan(baseInputs(), noKontomire, seed)
+      for (const m of allMeals(plan)) {
+        if (m.kind !== 'bought') expect(ingredientNames(m.recipeId)).not.toContain('Kontomire')
+      }
+      expect([...plan.shoppingList, ...plan.dayBuys].some((i) => i.ingredient === 'Kontomire')).toBe(false)
+    }
   })
 
   it('total is within budget whenever a fitting plan exists', () => {
@@ -257,13 +287,159 @@ describe('market list and money', () => {
   })
 
   it('groups the market list by stall and only shows Meat when needed', () => {
-    const noMeat = generatePlan(baseInputs({ avoid: ['Chicken', 'Beef and goat'] }), data, 'a')
-    expect(groupByStall(noMeat.shoppingList).map((g) => g.name)).not.toContain('Meat')
+    const fridge = { gas: true, riceCooker: false, electric: false, fridge: true }
+    const noMeat = generatePlan(baseInputs({ avoid: ['Chicken', 'Beef and goat'], cooking: fridge }), data, 'a')
     const groups = groupByStall(noMeat.shoppingList)
+    expect(groups.map((g) => g.name)).not.toContain('Meat')
     expect(groups.reduce((s, g) => s + g.items.length, 0)).toBe(noMeat.shoppingList.length)
     // a plan that needs chicken gets a Meat group
-    const withChicken = generatePlan(baseInputs({ budget: 600, other: '' }), { ...data, recipes: data.recipes.filter((r) => r.id === 'D22' || !r.meals.includes('Dinner')) }, 'a')
+    const chickenOnly = { ...data, recipes: data.recipes.filter((r) => r.id === 'D22' || !r.meals.includes('Dinner')) }
+    const withChicken = generatePlan(baseInputs({ budget: 600, cooking: fridge }), chickenOnly, 'a')
     expect(groupByStall(withChicken.shoppingList).map((g) => g.name)).toContain('Meat')
+  })
+})
+
+describe('bought meals', () => {
+  const bought = (plan) => allMeals(plan).filter((m) => m.kind === 'bought')
+
+  it('add nothing to the market list, add their outside price, and never make leftovers', () => {
+    let seen = 0
+    for (const seed of SEEDS) {
+      for (const budget of [150, 300, 600]) {
+        for (const people of [1, 3]) {
+          const inputs = baseInputs({ budget, people })
+          const plan = generatePlan(inputs, data, seed)
+          checkInvariants(plan, inputs)
+          const sum = bought(plan).reduce((s, m) => s + m.cost, 0)
+          expect(plan.boughtTotal).toBeCloseTo(sum, 2)
+          for (const m of bought(plan)) {
+            seen++
+            const r = recipeById.get(m.recipeId)
+            expect(r.getIt).toBe('buy')
+            expect(m.cost).toBeCloseTo(r.priceOutside * people, 2)
+            expect(m.cookExtra).toBe(false)
+            if (m.slot === 'dinner' && m.day < 6) expect(plan.days[m.day + 1].meals.lunch?.kind).not.toBe('leftover')
+          }
+          // the market list is exactly the cooked meals: no recipe that is only bought adds anything
+          const cookedIngredients = new Set(
+            allMeals(plan).filter((m) => m.kind === 'cooked').flatMap((m) => ingredientNames(m.recipeId)),
+          )
+          for (const i of [...plan.shoppingList, ...plan.dayBuys]) expect(cookedIngredients.has(i.ingredient), i.ingredient).toBe(true)
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('a week of only bought meals has an empty market list', () => {
+    const onlyBought = { ...data, recipes: data.recipes.filter((r) => r.getIt === 'buy') }
+    const plan = generatePlan(baseInputs({ meals: { breakfast: false, lunch: true, dinner: true } }), onlyBought, 'a')
+    expect(plan.shoppingList).toHaveLength(0)
+    expect(plan.dayBuys).toHaveLength(0)
+    expect(plan.marketTotal).toBe(0)
+    expect(plan.total).toBe(plan.boughtTotal)
+    expect(plan.total).toBeGreaterThan(0)
+  })
+
+  it('keeps to about one bought meal a day when there is something to cook on', () => {
+    for (const seed of SEEDS) {
+      for (const budget of BUDGETS) {
+        const plan = generatePlan(baseInputs({ budget }), data, seed)
+        for (const d of plan.days) {
+          const n = Object.values(d.meals).filter((m) => m?.kind === 'bought').length
+          expect(n, `seed ${seed} budget ${budget} ${d.name}`).toBeLessThanOrEqual(1)
+        }
+      }
+    }
+  })
+
+  it('with every cooker off, still fills each slot, with at least 4 different breakfasts', () => {
+    const off = { gas: false, riceCooker: false, electric: false, fridge: false }
+    for (const seed of SEEDS) {
+      for (const budget of [100, 300, 600]) {
+        const inputs = baseInputs({ budget, cooking: off })
+        const plan = generatePlan(inputs, data, seed)
+        for (const d of plan.days) {
+          for (const slot of ['breakfast', 'lunch', 'dinner']) {
+            const m = d.meals[slot]
+            expect(m, `${d.name} ${slot}`).not.toBeNull()
+            expect(m.kind === 'bought' || m.cooksWith === 'No cooking').toBe(true)
+          }
+        }
+        expect(new Set(plan.days.map((d) => d.meals.breakfast.recipeId)).size).toBeGreaterThanOrEqual(4)
+        checkInvariants(plan, inputs)
+      }
+    }
+  })
+})
+
+describe('shopping trips', () => {
+  const noFridge = { gas: true, riceCooker: true, electric: false, fridge: false }
+  // Days after the trip it was bought on: the Saturday trip feeds Sat, Sun, Mon, Tue (and dry food
+  // all week); the Wednesday trip feeds Wed, Thu, Fri.
+  const daysAfterSaturday = (d) => (d + 2) % 7
+  const cookedUses = (plan) =>
+    allMeals(plan)
+      .filter((m) => m.kind === 'cooked')
+      .flatMap((m) => ingredientNames(m.recipeId).map((ing) => ({ ing, day: m.day })))
+
+  it('without a fridge, nothing is eaten after it would have spoiled', () => {
+    for (const seed of SEEDS) {
+      for (const budget of [150, 600]) {
+        const plan = generatePlan(baseInputs({ budget, cooking: noFridge }), data, seed)
+        expect(plan.trips.map((t) => t.key)).toEqual(['sat', 'wed'])
+        const onTrip = (key, ing) => plan.shoppingList.some((i) => i.trip === key && i.ingredient === ing)
+        for (const { ing, day } of cookedUses(plan)) {
+          const keeps = priceOf(ing).keepsDays ?? Infinity
+          const boughtThatDay = plan.dayBuys.some((b) => b.ingredient === ing && b.day === day)
+          let age
+          if (boughtThatDay) age = 0
+          else if (day >= 2 && day <= 4 && onTrip('wed', ing)) age = day - 2
+          else {
+            expect(onTrip('sat', ing), `${ing} for ${DAY_NAMES[day]} is on no trip`).toBe(true)
+            age = daysAfterSaturday(day)
+          }
+          expect(age, `${ing} eaten ${DAY_NAMES[day]}, ${age} days after buying, keeps ${keeps}`).toBeLessThan(keeps)
+          if (ing === 'Kontomire') expect(age).toBeLessThanOrEqual(2)
+        }
+      }
+    }
+  })
+
+  it('food that keeps one day (fresh fish, chicken) is bought on the day, not on a trip', () => {
+    const fishAndChicken = { ...data, recipes: data.recipes.filter((r) => ['D10', 'D22'].includes(r.id) || !r.meals.includes('Dinner')) }
+    const plan = generatePlan(baseInputs({ cooking: noFridge }), fishAndChicken, 'a')
+    const oneDay = (i) => priceOf(i.ingredient).keepsDays <= 1
+    expect(plan.shoppingList.some(oneDay)).toBe(false)
+    expect(plan.dayBuys.filter(oneDay).length).toBeGreaterThan(0)
+    for (const b of plan.dayBuys) {
+      const meal = plan.days[b.day].meals[b.slot]
+      expect(meal.kind).toBe('cooked')
+      expect(ingredientNames(meal.recipeId)).toContain(b.ingredient)
+    }
+    expect(plan.dayBuys.find((b) => b.ingredient === 'Fresh fish').words).toMatch(/^\d+ fish$/)
+  })
+
+  it('with a fridge, there is one trip and nothing to buy on the day', () => {
+    const plan = generatePlan(baseInputs({ cooking: { ...noFridge, fridge: true } }), data, 'a')
+    expect(plan.trips.map((t) => t.key)).toEqual(['all'])
+    expect(plan.dayBuys).toHaveLength(0)
+    expect(plan.shoppingList.every((i) => i.trip === 'all')).toBe(true)
+  })
+
+  it('counts each trip on its own, and the budget uses those rounded counts', () => {
+    for (const seed of SEEDS) {
+      const plan = generatePlan(baseInputs({ cooking: noFridge }), data, seed)
+      for (const t of plan.trips) {
+        const items = plan.shoppingList.filter((i) => i.trip === t.key)
+        expect(t.total).toBeCloseTo(items.reduce((s, i) => s + i.cost, 0), 2)
+      }
+      const sameWithFridge = generatePlan({ ...plan.inputs, cooking: { ...noFridge, fridge: true } }, data, seed)
+      // splitting can only round up more, never less, for the same meals
+      if (JSON.stringify(sameWithFridge.choices) === JSON.stringify(plan.choices)) {
+        expect(plan.marketTotal).toBeGreaterThanOrEqual(sameWithFridge.marketTotal - 0.01)
+      }
+    }
   })
 })
 
@@ -303,8 +479,6 @@ describe('swaps', () => {
     expect(after.days[2].meals.breakfast.recipeId).not.toBe(plan.days[2].meals.breakfast.recipeId)
     expect(after.swapsUsed).toBe(1)
     expect(after.swapsLeft).toBe(MAX_SWAPS - 1)
-    const listTotal = Math.round(after.shoppingList.reduce((s, i) => s + i.cost, 0) * 100) / 100
-    expect(after.total).toBeCloseTo(listTotal, 2)
     expect(after.total).not.toBe(plan.total)
     checkInvariants(after, inputs)
   })
@@ -332,7 +506,7 @@ describe('swaps', () => {
         expect(nextLunch.kind).toBe('leftover')
         expect(nextLunch.recipeId).toBe(newDinner.recipeId)
       } else {
-        expect(nextLunch.kind).toBe('cooked')
+        expect(nextLunch.kind).not.toBe('leftover')
         expect(recipeById.get(nextLunch.recipeId).meals).toContain('Lunch')
       }
     }
@@ -343,7 +517,7 @@ describe('swaps', () => {
     const d = plan.days.findIndex((day) => day.meals.lunch?.kind === 'leftover')
     expect(d).toBeGreaterThan(0)
     const after = swapMeal(plan, d, 'lunch', inputs, data)
-    expect(after.days[d].meals.lunch.kind).toBe('cooked')
+    expect(after.days[d].meals.lunch.kind).not.toBe('leftover')
     expect(after.days[d - 1].meals.dinner.cookExtra).toBe(false)
     checkInvariants(after, inputs)
   })

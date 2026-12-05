@@ -28,6 +28,7 @@ export function otherTerms(other) {
 }
 
 export function canCook(recipe, cooking) {
+  if (recipe.getIt === 'buy') return true // bought from a seller: nothing to cook on
   switch (recipe.cooksWith) {
     case 'No cooking': return true
     case 'Gas burner': return !!(cooking.gas || cooking.electric)

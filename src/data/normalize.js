@@ -28,6 +28,9 @@ export function csvToRecipes(rows) {
     steps: r['Steps'],
     status: r['Status'],
     makes_leftovers: /^yes$/i.test(r['Makes leftovers']),
+    // "Buy outside" meals come from a seller or chop bar; anything else is cooked.
+    get_it: /^buy/i.test((r['How you get it'] || '').trim()) ? 'buy' : 'cook',
+    price_outside: num(r['Price outside (GH¢)']),
   }))
 }
 
@@ -41,7 +44,8 @@ export function csvToIngredients(rows) {
   }))
 }
 
-// madina_prices.csv -> prices table. Blank prices stay null (fallback prices cover them).
+// madina_prices.csv -> prices table. A blank price stays null: the seed script lists it and
+// the planner skips recipes that need it.
 export function csvToPrices(rows) {
   return rows.map((r) => ({
     ingredient: r['Ingredient'],
@@ -50,8 +54,20 @@ export function csvToPrices(rows) {
     price: num(r['Price (GH¢)']),
     sold_as: r['Usually sold as'],
     date_checked: r['Date checked'] || null,
-    source: r['Checked by'] || null,
+    source: [r['Checked by'], r['Source / pricing note']].filter(Boolean).join(' | ') || null,
+    price_status: r['Price status'] || null,
+    small_unit: r['Students buy it as'] || null,
+    small_unit_amount: num(r['Amount in that unit']),
+    small_unit_price: num(r['Price per unit (GH¢)']),
+    keeps_days: num(r['Keeps without a fridge (days)']),
   }))
+}
+
+// A price is real once someone has checked it at Madina: a "Price status" starting with
+// "Checked" (for example "Checked at Madina"). Benchmarks, estimates and conversions are
+// estimates, and any plan that uses one says "(example prices)".
+export function isCheckedPrice(status) {
+  return /^checked\b/i.test((status || '').trim())
 }
 
 // Database rows -> the model generatePlan uses.
@@ -66,7 +82,10 @@ export function fromDb({ recipes, ingredients, prices }) {
       contains: r.contains ?? [],
       steps: r.steps,
       status: r.status,
-      makesLeftovers: !!r.makes_leftovers,
+      getIt: r.get_it === 'buy' ? 'buy' : 'cook',
+      priceOutside: nullableNumber(r.price_outside),
+      // A bought meal never makes leftovers, whatever the sheet says.
+      makesLeftovers: !!r.makes_leftovers && r.get_it !== 'buy',
     })),
     ingredients: ingredients.map((i) => ({
       recipeId: i.recipe_id,
@@ -78,13 +97,20 @@ export function fromDb({ recipes, ingredients, prices }) {
       ingredient: p.ingredient,
       baseUnit: p.base_unit,
       amountPerPrice: Number(p.amount_per_price),
-      price: p.price === null || p.price === undefined ? null : Number(p.price),
+      price: nullableNumber(p.price),
       soldAs: p.sold_as,
       dateChecked: p.date_checked,
       source: p.source,
+      priceStatus: p.price_status ?? null,
+      smallUnit: p.small_unit ?? null,
+      smallUnitAmount: nullableNumber(p.small_unit_amount),
+      smallUnitPrice: nullableNumber(p.small_unit_price),
+      keepsDays: nullableNumber(p.keeps_days),
     })),
   }
 }
+
+const nullableNumber = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
 
 // Problems that would make plans wrong. The seed script refuses to upload if any exist.
 export function findDataProblems({ recipes, ingredients, prices }) {
@@ -113,10 +139,26 @@ export function findDataProblems({ recipes, ingredients, prices }) {
   const badCooks = recipes.filter((r) => !COOKS.includes(r.cooks_with)).map((r) => `${r.id}: "${r.cooks_with}"`)
   if (badCooks.length) problems.push({ kind: 'unknown-cooks-with', items: badCooks })
 
+  // Bought meals need no ingredients (they never reach the market list).
   const noIngredients = recipes
-    .filter((r) => r.status !== 'Drop it' && !ingredients.some((i) => i.recipe_id === r.id))
+    .filter((r) => r.status !== 'Drop it' && r.get_it !== 'buy' && !ingredients.some((i) => i.recipe_id === r.id))
     .map((r) => r.id)
   if (noIngredients.length) problems.push({ kind: 'recipe-without-ingredients', items: noIngredients })
 
+  const badSmallUnit = prices
+    .filter((p) => !(p.small_unit_amount > 0) || !(p.small_unit || '').trim())
+    .map((p) => p.ingredient)
+  if (badSmallUnit.length) problems.push({ kind: 'bad-small-unit', items: badSmallUnit })
+
   return problems
+}
+
+// Not errors, but listed by the seed script: the planner skips any recipe that needs one of these.
+export function findGaps({ recipes, ingredients, prices }) {
+  const used = new Set(ingredients.map((i) => i.ingredient))
+  return {
+    blankPrices: prices.filter((p) => p.price === null && used.has(p.ingredient)).map((p) => p.ingredient),
+    boughtWithoutPrice: recipes.filter((r) => r.get_it === 'buy' && r.price_outside === null).map((r) => r.id),
+    noKeepsDays: prices.filter((p) => p.keeps_days === null && used.has(p.ingredient)).map((p) => p.ingredient),
+  }
 }

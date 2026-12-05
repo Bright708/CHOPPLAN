@@ -201,8 +201,9 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #EF41
 <span style="font-size: 15px; font-weight: 600; color: #FFD23F">3 meals a day, 1 person</span>
 </div>
 <h1 style="margin: 16px 0 0; font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -0.03em">Your week</h1>
-<p style="margin: 10px 0 0; font-size: 17px">GH¢143 of your GH¢150 <span style="opacity: .75">(example prices)</span></p>
-<div style="margin-top: 10px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2)"><div style="height: 10px; width: 95%; border-radius: 5px; background: #FFD23F"></div></div>
+<p style="margin: 10px 0 0; font-size: 17px">GH¢215 of your GH¢220 <span style="opacity: .75">(example prices)</span></p>
+<div style="margin-top: 10px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); display: flex; overflow: hidden"><div style="height: 10px; width: 84%; background: #FFD23F"></div><div style="height: 10px; width: 14%; background: #F7A08F"></div></div>
+<p style="margin: 8px 0 0; font-size: 15px; display: flex; gap: 16px"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #FFD23F; margin-right: 6px"></span>GH¢185 at the market</span><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #F7A08F; margin-right: 6px"></span>GH¢30 from sellers</span></p>
 </div>
 
 <div role="tablist" aria-label="Day of the week" style="padding: 16px 16px 4px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
@@ -245,11 +246,17 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #EF41
 <div style="padding: 14px 24px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
 <h1 style="margin: 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em">Market list</h1>
 <div style="text-align: right; font-variant-numeric: tabular-nums">
-<div style="font-size: 28px; font-weight: 800; line-height: 1">GH¢143</div>
+<div style="font-size: 28px; font-weight: 800; line-height: 1">GH¢185</div>
 <div style="font-size: 14px; color: #3F6457">example prices</div>
 </div>
 </div>
-<div style="margin: 14px 24px 0; display: flex; align-items: center; gap: 12px">
+<div role="tablist" aria-label="Shopping trip" style="margin: 16px 24px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 30px; background: #F1F5F3">
+<sc-for list="{{trips}}" as="t">
+<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 16px; font-weight: 800">{{t.day}}</span><span style="font-size: 14px; font-variant-numeric: tabular-nums">GH¢{{t.total}}</span></button>
+</sc-for>
+</div>
+<p style="margin: 10px 24px 0; font-size: 15px; line-height: 1.35; color: #3F6457">{{tripNote}}</p>
+<div style="margin: 12px 24px 0; display: flex; align-items: center; gap: 12px">
 <div style="flex: 1; height: 10px; border-radius: 5px; background: #F1F5F3"><div style="{{bar}}"></div></div>
 <span style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap">{{progress}}</span>
 </div>
@@ -398,7 +405,7 @@ const defs = [
 { id: 'fridge', label: 'Fridge', note: 'Yours or a shared one', icon: 'M7 3h10v18H7zM7 10h10M10 6v2M10 13v3' }
 ];
 return {
-fridgeNote: on.fridge ? 'With a fridge, we can plan fish, chicken and fresh vegetables for later in the week.' : 'No fridge? We put fresh tomatoes, fish and kontomire early in the week and keep the rest dry.',
+fridgeNote: on.fridge ? 'With a fridge, you can buy everything in one market trip.' : 'No fridge? We split your market list into two trips, so tomatoes and greens are still fresh when you cook them.',
 tools: defs.map((d) => {
 const sel = !!on[d.id];
 return {
@@ -440,13 +447,13 @@ constructor(props) { super(props); this.state = { day: 0, pick: {}, used: 0 }; }
 renderVals() {
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const plan = [
-[['Tom brown porridge', '10 min'], ['Kenkey and fish with fresh pepper', 'No cooking'], ['Jollof rice and boiled egg', 'Cook extra for tomorrow']],
+[['Tom brown porridge', '10 min'], ['Kenkey and fish', 'Buy it, about GH¢20'], ['Jollof rice and boiled egg', 'Cook extra for tomorrow']],
 [['Bread and fried egg', '10 min'], ['Jollof rice', 'Leftover'], ['Red red with fried plantain', 'Cook extra for tomorrow']],
-[['Oats with milk', '10 min'], ['Red red', 'Leftover'], ['Boiled yam and egg stew', '35 min']],
-[['Koko and groundnuts', '15 min'], ['Gari foto', '20 min'], ['Spaghetti jollof', 'Cook extra for tomorrow']],
+[['Hausa koko and koose', 'Buy it, about GH¢10'], ['Red red', 'Leftover'], ['Boiled yam and egg stew', '35 min']],
+[['Gari soakings with groundnuts', 'No cooking'], ['Gari foto', '20 min'], ['Spaghetti jollof', 'Cook extra for tomorrow']],
 [['Tom brown porridge', '10 min'], ['Spaghetti jollof', 'Leftover'], ['Rice and palava sauce', 'Cook extra for tomorrow']],
 [['Bread and fried egg', '10 min'], ['Rice and palava sauce', 'Leftover'], ['Indomie stir-fry with veg', '15 min']],
-[['Boiled eggs and bread', '10 min'], ['Gari and beans', '55 min'], ['Rice and sardine stew', '35 min']]
+[['Bread and groundnut paste', 'No cooking'], ['Gari and beans', '55 min'], ['Rice and sardine stew', '35 min']]
 ];
 const alts = [['Tea bread and Milo', '5 min'], ['Egg sauce and bread', '15 min'], ['Fried rice with egg', '40 min']];
 const slotNames = ['Morning', 'Afternoon', 'Evening'];
@@ -464,11 +471,12 @@ slots: slotNames.map((slot, k) => {
 const key = d + '-' + k;
 const m = pick[key] ? alts[k] : plan[d][k];
 const special = m[1] === 'Leftover' || m[1] === 'Cook extra for tomorrow';
+const bought = m[1].indexOf('Buy it') === 0;
 return {
 slot, meal: m[0], note: m[1],
 dot: 'width: 18px; height: 18px; border-radius: 9px; border: 3px solid #0F4D3A; box-sizing: border-box; background: ' + dotColors[k],
 line: k === 2 ? 'display: none' : 'flex: 1; width: 3px; background: #E3EAE6; margin-top: 4px',
-tag: special ? 'height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FFF3C4; font-size: 14px; font-weight: 700; color: #6B4E00' : 'font-size: 15px; color: #3F6457',
+tag: bought ? 'height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FDE4E1; font-size: 14px; font-weight: 700; color: #A3281A' : special ? 'height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FFF3C4; font-size: 14px; font-weight: 700; color: #6B4E00' : 'font-size: 15px; color: #3F6457',
 swap: () => { if (used >= 3 || pick[key]) return; this.setState({ pick: { ...pick, [key]: true }, used: used + 1 }); }
 };
 })
@@ -477,22 +485,29 @@ swap: () => { if (used >= 3 || pick[key]) return; this.setState({ pick: { ...pic
 };
 // ----- 6. Market list -----
 screens.Shopping = class extends DCLogic {
-constructor(props) { super(props); this.state = { got: {} }; }
+constructor(props) { super(props); this.state = { got: {}, trip: 0 }; }
 renderVals() {
-const data = [
-['Grains stall', '#FFD23F', [['Rice, 1 kg', 15], ['Spaghetti', 12], ['Gari', 8], ['Yam', 14], ['Black-eyed beans', 10], ['Indomie', 6]]],
-['Vegetable stall', '#3E9B5F', [['Tomatoes', 12], ['Onions', 6], ['Fresh pepper', 3], ['Kontomire', 5], ['Carrots', 4], ['Ripe plantain', 8]]],
-['Fish and eggs', '#EF4130', [['Eggs, 6', 11], ['Smoked fish', 8], ['Agushie', 5]]],
-['Oil and spice', '#B5487F', [['Vegetable oil', 8], ['Palm oil', 4], ['Tomato paste', 2], ['Seasoning cubes', 2]]]
+const trips = [
+['Saturday', 'Dry food for the whole week, and fresh food until Tuesday.', [
+['Grains stall', '#FFD23F', [['4 cups of rice', 15], ['1 pack of spaghetti', 12], ['1 cup of gari', 4], ['2 cups of black-eyed beans', 14]]],
+['Vegetable stall', '#3E9B5F', [['6 tomatoes', 11], ['4 onions', 9], ['1 small heap of fresh pepper', 2], ['2 ripe plantains', 12]]],
+['Fish and eggs', '#EF4130', [['8 eggs', 13], ['1 small smoked fish', 14]]],
+['Oil and spice', '#B5487F', [['1 small bottle of vegetable oil', 11], ['1 small bottle of palm oil', 12], ['2 sachets of tomato paste', 11], ['6 seasoning cubes', 4]]]
+]],
+['Wednesday', 'Fresh food for Wednesday to Friday. Tomatoes and kontomire spoil fast without a fridge.', [
+['Vegetable stall', '#3E9B5F', [['5 tomatoes', 9], ['2 onions', 5], ['1 small heap of fresh pepper', 2], ['1 bundle of kontomire', 9], ['2 carrots', 9]]],
+['Fish and eggs', '#EF4130', [['4 eggs', 7]]]
+]]
 ];
+const tr = this.state.trip || 0;
 const got = this.state.got;
 let total = 0, done = 0;
-const groups = data.map(([name, color, items], gi) => ({
+const groups = trips[tr][2].map(([name, color, items], gi) => ({
 name,
 dot: 'width: 14px; height: 14px; border-radius: 7px; background: ' + color,
 total: items.reduce((a, b) => a + b[1], 0),
 items: items.map(([n, p], ii) => {
-const key = gi + '-' + ii; const on = !!got[key]; total++; if (on) done++;
+const key = tr + '-' + gi + '-' + ii; const on = !!got[key]; total++; if (on) done++;
 return {
 name: n, price: p, checked: on ? 'true' : 'false',
 box: 'width: 28px; height: 28px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2.5px solid ' + (on ? '#0F4D3A' : '#C9D6D0') + '; background: ' + (on ? '#FFD23F' : '#FFFFFF'),
@@ -503,6 +518,13 @@ toggle: () => this.setState({ got: { ...got, [key]: !on } })
 })
 }));
 return {
+trips: trips.map((t, i) => ({
+day: t[0], total: t[2].reduce((a, g) => a + g[2].reduce((x, y) => x + y[1], 0), 0),
+selected: i === tr ? 'true' : 'false',
+style: 'height: 52px; border-radius: 26px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-family: inherit; cursor: pointer; ' + (i === tr ? 'background: #0F4D3A; color: #FFFFFF' : 'background: transparent; color: #3F6457'),
+pick: () => this.setState({ trip: i })
+})),
+tripNote: trips[tr][1],
 groups,
 progress: done === total ? 'All in the bag' : done + ' of ' + total + ' in the bag',
 bar: 'height: 10px; border-radius: 5px; background: #3E9B5F; width: ' + Math.round(done / total * 100) + '%'

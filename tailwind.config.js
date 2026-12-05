@@ -6,7 +6,8 @@ export default {
       colors: {
         green: { DEFAULT: '#0F4D3A', soft: '#3F6457' },
         yellow: { DEFAULT: '#FFD23F', pale: '#FFF3C4', ink: '#6B4E00', light: '#FFE680' },
-        red: { DEFAULT: '#EF4130', pale: '#FDE4E1', ink: '#A4231A' },
+        // soft: food bought from sellers, on the Week budget bar. buy: text of the "Buy it" tag.
+        red: { DEFAULT: '#EF4130', pale: '#FDE4E1', ink: '#A4231A', soft: '#F7A08F', buy: '#A3281A' },
         leaf: '#3E9B5F',
         onion: '#B5487F',
         fill: '#F1F5F3',

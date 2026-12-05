@@ -1,94 +1,64 @@
-import { fallbackPrices } from '../data/fallbackPrices.js'
+import { isCheckedPrice } from '../data/normalize.js'
+import { unitWords } from './words.js'
 
 const round2 = (n) => Math.round(n * 100) / 100
 
-// Price per one base unit (per g, per ml, per piece) for an ingredient.
-// A real price from the `prices` table always wins; otherwise the placeholder is used and flagged.
+// Everything the planner needs to know about buying one ingredient, read from its `prices` row.
+// Returns null when the sheet has no price for it yet: the planner then skips recipes that need
+// it. A price is never made up in code.
+//
+//   unitPrice   price per base unit (g, ml, piece), for cost per serving
+//   smallAmount how much one small unit holds, in the base unit ("1 tomato" = 80 g)
+//   smallPrice  price of one small unit, read from the sheet ("Price per unit")
+//   keepsDays   days it keeps without a fridge (no value = keeps all week)
+//   estimated   true unless someone checked this price at Madina
 export function makePriceBook(prices) {
   const rows = new Map(prices.map((p) => [p.ingredient, p]))
   const cache = new Map()
   return function priceOf(ingredient) {
     if (cache.has(ingredient)) return cache.get(ingredient)
     const row = rows.get(ingredient)
-    let info
-    if (row && row.price !== null && row.price !== undefined) {
-      info = { unitPrice: row.price / row.amountPerPrice, fallback: false, row }
-    } else {
-      const fb = fallbackPrices[ingredient]
-      if (!fb) throw new Error(`No price at all for "${ingredient}". Add it to the price sheet or fallbackPrices.js.`)
-      if (row && row.baseUnit && fb.unit !== row.baseUnit) {
-        throw new Error(`Fallback price for "${ingredient}" is per ${fb.unit} but the sheet uses ${row.baseUnit}.`)
-      }
+    let info = null
+    if (row && row.price !== null && row.price !== undefined && row.amountPerPrice > 0) {
+      const unitPrice = row.price / row.amountPerPrice
+      const smallAmount = row.smallUnitAmount > 0 ? row.smallUnitAmount : row.amountPerPrice
+      // "Price per unit" may be a real market price that differs from the kg price: read it.
+      // Only when that cell is empty is it worked out from the main price.
+      const smallPrice =
+        row.smallUnitPrice !== null && row.smallUnitPrice !== undefined ? row.smallUnitPrice : unitPrice * smallAmount
       info = {
-        unitPrice: fb.price / fb.per,
-        fallback: true,
-        row: row ?? { ingredient, baseUnit: fb.unit, amountPerPrice: fb.per, soldAs: `${fb.per} ${fb.unit}` },
+        ingredient,
+        unitPrice,
+        smallAmount,
+        smallPrice,
+        smallUnit: row.smallUnit || row.soldAs || '',
+        keepsDays: row.keepsDays ?? null,
+        estimated: !isCheckedPrice(row.priceStatus),
+        row,
       }
     }
-    info.step = purchaseStep(info.row)
     cache.set(ingredient, info)
     return info
   }
 }
 
-// Loose goods ("per kg", "per litre") are bought in steps of a tenth: 100 g of pepper, 300 g of
-// onions, 200 ml of oil, the way small heaps and bags are sold at Madina. Packaged goods
-// (sachets, packs, tins, loaves, single eggs) are bought whole.
-export const LOOSE_STEP = 0.1
+// How many small units cover `needed` (in the base unit). Rounding only ever goes up.
+export const countFor = (needed, info) => (needed > 1e-9 ? Math.ceil(needed / info.smallAmount - 1e-9) : 0)
 
-// Amounts, in base units, to round purchases up to. A sensible default; see LOOSE_STEP.
-export function purchaseStep(row) {
-  const loose = /^per\b/i.test((row.soldAs || '').trim())
-  return loose ? row.amountPerPrice * LOOSE_STEP : row.amountPerPrice
-}
+// Money paid for `needed` of an ingredient bought in one go.
+export const buyCost = (needed, info) => round2(countFor(needed, info) * info.smallPrice)
 
-const NOUNS = [
-  ['sachet', 'sachets'], ['pack', 'packs'], ['tin', 'tins'], ['loaf', 'loaves'],
-  ['ball', 'balls'], ['bundle', 'bundles'], ['bottle', 'bottles'], ['bag', 'bags'],
-]
-
-function fmtQty(n) {
-  return String(round2(n)).replace(/\.0+$/, '')
-}
-
-// "Rice, 1.25 kg" / "Eggs, 6" / "Tomato paste, 2 sachets"
-export function purchaseLabel(row, amount) {
-  const loose = /^per\b/i.test((row.soldAs || '').trim())
-  if (loose) {
-    if (row.baseUnit === 'g') return amount >= 1000 ? `${fmtQty(amount / 1000)} kg` : `${fmtQty(amount)} g`
-    if (row.baseUnit === 'ml') return amount >= 1000 ? `${fmtQty(amount / 1000)} litre${amount > 1000 ? 's' : ''}` : `${fmtQty(amount)} ml`
-    return `${fmtQty(amount)} ${row.baseUnit}`
-  }
-  const count = Math.round(amount / row.amountPerPrice)
-  const sold = (row.soldAs || '').toLowerCase()
-  // Use the noun from "70 g sachet", "125 g tin", "small loaf", "each ball"; skip words inside brackets.
-  const outside = sold.replace(/\(.*?\)/g, '')
-  const noun = NOUNS.find(([one]) => new RegExp(`\\b${one}\\b`).test(outside))
-  if (!noun) return String(count)
-  return `${count} ${count === 1 ? noun[0] : noun[1]}`
-}
-
-const roundUp = (needed, step) => Math.ceil(needed / step - 1e-9) * step
-
-// Money actually paid for an ingredient after rounding up to how it is sold.
-export function buyCost(ingredient, needed, priceOf) {
-  const { unitPrice, step } = priceOf(ingredient)
-  return round2(roundUp(needed, step) * unitPrice)
-}
-
-// Turn total amounts needed into what is actually bought and paid for.
-export function buyIngredient(ingredient, needed, priceOf) {
-  const { unitPrice, fallback, row } = priceOf(ingredient)
-  const step = purchaseStep(row)
-  const buyAmount = roundUp(needed, step)
+// One market-list line: "6 tomatoes", ¢11.04.
+export function buyLine(ingredient, needed, info) {
+  const count = countFor(needed, info)
   return {
     ingredient,
     needed: round2(needed),
-    unit: row.baseUnit,
-    buyAmount: round2(buyAmount),
-    label: purchaseLabel(row, buyAmount),
-    cost: round2(buyAmount * unitPrice),
-    usedFallback: fallback,
+    unit: info.row.baseUnit,
+    count,
+    words: unitWords(count, info.smallUnit, ingredient),
+    cost: round2(count * info.smallPrice),
+    estimated: info.estimated,
   }
 }
 

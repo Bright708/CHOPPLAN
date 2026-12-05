@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { itemKey } from '../plan/generatePlan.js'
 
 export const BUDGET = { min: 30, max: 600, step: 10, default: 150 }
 
@@ -47,18 +48,21 @@ export const useStore = create(
       setPlan: (plan, seed) => set({ plan, seed: seed ?? get().seed, day: 0, checked: {} }),
       updatePlan: (plan) =>
         set((s) => {
-          // keep ticks only for items that are still on the list
-          const keep = new Set(plan.shoppingList.map((i) => i.ingredient))
+          // keep ticks only for items that are still on the same trip's list
+          const keep = new Set(plan.shoppingList.map(itemKey))
           const checked = Object.fromEntries(Object.entries(s.checked).filter(([k]) => keep.has(k)))
           return { plan, checked }
         }),
       setDay: (day) => set({ day }),
-      toggleChecked: (ingredient) =>
-        set((s) => ({ checked: { ...s.checked, [ingredient]: !s.checked[ingredient] } })),
+      // key: itemKey(item), so the same food on the Saturday and Wednesday trips ticks separately
+      toggleChecked: (key) => set((s) => ({ checked: { ...s.checked, [key]: !s.checked[key] } })),
     }),
     {
       name: 'chopplan',
-      version: 1,
+      version: 2,
+      // Version 1 plans had no trips or bought meals: keep the student's answers, drop the old plan.
+      migrate: (state, version) =>
+        version < 2 ? { ...state, plan: null, seed: null, day: 0, checked: {} } : state,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         inputs: s.inputs,

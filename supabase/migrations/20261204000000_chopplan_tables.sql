@@ -9,7 +9,11 @@ create table if not exists public.recipes (
   contains        text[] not null default '{}',
   steps           text,
   status          text not null default 'Draft' check (status in ('Draft', 'Checked by a cook', 'Drop it')),
-  makes_leftovers boolean not null default false
+  makes_leftovers boolean not null default false,
+  -- 'buy': bought from a seller or chop bar. Costs price_outside per person, adds nothing to
+  -- the market list, needs nothing to cook on and never makes leftovers.
+  get_it          text not null default 'cook' check (get_it in ('cook', 'buy')),
+  price_outside   numeric null check (price_outside is null or price_outside >= 0)
 );
 
 create table if not exists public.prices (
@@ -19,7 +23,14 @@ create table if not exists public.prices (
   price            numeric null check (price is null or price >= 0),
   sold_as          text,
   date_checked     date null,
-  source           text
+  source           text,
+  -- Anything other than a checked Madina price is an estimate: plans then show "(example prices)".
+  price_status     text,
+  -- How a student buys it: "1 tomato (about 80 g)", its size in base_unit, and its price.
+  small_unit        text,
+  small_unit_amount numeric check (small_unit_amount is null or small_unit_amount > 0),
+  small_unit_price  numeric null check (small_unit_price is null or small_unit_price >= 0),
+  keeps_days        int null check (keeps_days is null or keeps_days >= 0)
 );
 
 create table if not exists public.recipe_ingredients (

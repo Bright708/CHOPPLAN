@@ -14,11 +14,18 @@ const SLOTS = [
   { key: 'dinner', label: 'Evening', dot: '#0F4D3A', meal: 'dinner' },
 ]
 
+const TAG_STYLES = {
+  bought: 'inline-flex h-[30px] items-center rounded-[15px] bg-red-pale px-3 text-[14px] font-bold text-red-buy',
+  special: 'inline-flex h-[30px] items-center rounded-[15px] bg-yellow-pale px-3 text-[14px] font-bold text-yellow-ink',
+  plain: 'text-[15px] text-green-soft',
+}
+
 function tagFor(meal) {
-  if (meal.kind === 'leftover') return { text: 'Leftover', special: true }
-  if (meal.cookExtra) return { text: 'Cook extra for tomorrow', special: true }
-  if (meal.noCooking) return { text: 'No cooking', special: false }
-  return { text: `${meal.minutes} min`, special: false }
+  if (meal.kind === 'bought') return { text: `Buy it, about GH¢${cedisUp(meal.cost)}`, style: 'bought' }
+  if (meal.kind === 'leftover') return { text: 'Leftover', style: 'special' }
+  if (meal.cookExtra) return { text: 'Cook extra for tomorrow', style: 'special' }
+  if (meal.noCooking) return { text: 'No cooking', style: 'plain' }
+  return { text: `${meal.minutes} min`, style: 'plain' }
 }
 
 export default function Week() {
@@ -38,7 +45,11 @@ export default function Week() {
   const swapsLeft = plan.maxSwaps - plan.swapsUsed
   const total = cedisUp(plan.total)
   const over = plan.overBudgetBy > 0
-  const barPct = Math.min(100, Math.round((plan.total / plan.budget) * 100))
+  // Two-part bar: market (yellow) and sellers (pale red), as shares of the budget, or of the
+  // total when the week costs more than the budget.
+  const scale = Math.max(plan.budget, plan.total) || 1
+  const marketPct = (plan.marketTotal / scale) * 100
+  const sellersPct = (plan.boughtTotal / scale) * 100
 
   function swap(slot) {
     setSwapError(null)
@@ -83,9 +94,22 @@ export default function Week() {
           GH¢{total} of your GH¢{plan.budget}
           {plan.usedFallbackPrices && <span className="opacity-75"> (example prices)</span>}
         </p>
-        <div className="mt-2.5 h-2.5 rounded-[5px] bg-white/20" aria-hidden="true">
-          <div className={`h-2.5 rounded-[5px] ${over ? 'bg-red' : 'bg-yellow'}`} style={{ width: `${barPct}%` }} />
+        <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-[5px] bg-white/20" aria-hidden="true">
+          <div className="h-2.5 bg-yellow" style={{ width: `${marketPct}%` }} />
+          <div className="h-2.5 bg-red-soft" style={{ width: `${sellersPct}%` }} />
         </div>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[15px] tabular-nums">
+          <span>
+            <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-yellow" aria-hidden="true" />
+            GH¢{cedisUp(plan.marketTotal)} at the market
+          </span>
+          {plan.boughtTotal > 0 && (
+            <span>
+              <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-red-soft" aria-hidden="true" />
+              GH¢{cedisUp(plan.boughtTotal)} from sellers
+            </span>
+          )}
+        </p>
         {over && (
           <div role="status" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-[1.4] text-red-ink">
             <p className="font-bold">This week needs GH¢{cedisUp(plan.overBudgetBy)} more than your budget.</p>
@@ -176,7 +200,13 @@ export default function Week() {
         <PrimaryButton onClick={() => go('market')}>See my market list</PrimaryButton>
       </div>
 
-      {open && today.meals[open.slot] && <MealSheet meal={today.meals[open.slot]} dayIndex={day} onClose={close} />}
+      {open && today.meals[open.slot] && (
+        <MealSheet
+          meal={today.meals[open.slot]}
+          buyToday={(plan.dayBuys ?? []).filter((b) => b.day === day && b.slot === open.slot)}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }
@@ -194,15 +224,7 @@ function MealRow({ meal, slotLabel, onOpen, onSwap, swapDisabled }) {
         {meal.name}
       </button>
       <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-        <span
-          className={
-            tag.special
-              ? 'inline-flex h-[30px] items-center rounded-[15px] bg-yellow-pale px-3 text-[14px] font-bold text-yellow-ink'
-              : 'text-[15px] text-green-soft'
-          }
-        >
-          {tag.text}
-        </span>
+        <span className={TAG_STYLES[tag.style]}>{tag.text}</span>
         {/* 44px tall tap target around the 36px pill from the design */}
         <button
           type="button"

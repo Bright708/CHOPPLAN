@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useData } from '../data/useData.js'
 import { planInBackground } from '../plan/planInBackground.js'
 import { newSeed } from '../plan/random.js'
+import { otherTerms } from '../plan/filters.js'
 import { go } from '../router.js'
 
 const FOODS = [
@@ -19,7 +20,18 @@ export default function Avoid() {
   const { status, data, error: dataError, retry } = useData()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const n = inputs.avoid.length
+  // Foods typed into "Something else?" count too, and any word no recipe uses is pointed out,
+  // so typing never looks like it did nothing.
+  const typed = otherTerms(inputs.other)
+  const unknown =
+    status === 'ready'
+      ? typed.filter(
+          (t) =>
+            !data.ingredients.some((i) => i.ingredient.toLowerCase().includes(t)) &&
+            !data.recipes.some((r) => r.name.toLowerCase().includes(t)),
+        )
+      : []
+  const n = inputs.avoid.length + typed.length - unknown.length
 
   async function plan() {
     if (status !== 'ready' || busy) return
@@ -57,7 +69,7 @@ export default function Avoid() {
             >
               <span
                 aria-hidden="true"
-                className="h-[26px] w-[26px] flex-none rounded-[11px] border-2"
+                className="h-[22px] w-[22px] flex-none rounded-full border-2"
                 style={{ background: color, borderColor: off ? '#A4231A' : '#0F4D3A', opacity: off ? 0.45 : 1 }}
               />
               <span style={off ? { textDecoration: 'line-through', textDecorationThickness: '2px' } : undefined}>{food}</span>
@@ -89,6 +101,11 @@ export default function Avoid() {
             ? 'We’ll leave 1 food out of your week.'
             : `We’ll leave ${n} foods out of your week.`}
       </p>
+      {unknown.length > 0 && (
+        <p className="mt-1.5 text-[15px] leading-[1.4] text-green-soft" aria-live="polite">
+          None of our recipes use {unknown.map((t) => `“${t}”`).join(' or ')}, so that changes nothing. Check the spelling, or try another word.
+        </p>
+      )}
 
       {(status === 'error' || error) && (
         <div role="alert" className="mt-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-snug text-red-ink">

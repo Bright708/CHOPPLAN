@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { parseCsv } from '../src/data/csv.js'
-import { csvToRecipes, csvToIngredients, csvToPrices, findDataProblems } from '../src/data/normalize.js'
+import { csvToRecipes, csvToIngredients, csvToPrices, findDataProblems, findGaps, isCheckedPrice } from '../src/data/normalize.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (f) => parseCsv(readFileSync(join(root, 'data', f), 'utf8'))
@@ -38,18 +38,30 @@ if (problems.length) {
       'bad-quantity': 'Ingredients with a missing or zero "Qty per serving"',
       'bad-amount-per-price': 'Prices with a missing or zero "Amount per price"',
       'unknown-cooks-with': 'Recipes with an unknown "Cooks with" value',
-      'recipe-without-ingredients': 'Recipes with no ingredients',
+      'recipe-without-ingredients': 'Cooked recipes with no ingredients',
+      'bad-small-unit': 'Prices with a missing "Students buy it as" or "Amount in that unit"',
     }[p.kind]
     return `${title} (${p.items.length}):\n` + p.items.map((x) => '   - ' + x).join('\n')
   })
   fail('Data problems found. Nothing was uploaded.\n\n' + lines.join('\n\n'))
 }
 
-const priced = prices.filter((p) => p.price !== null).length
+const priced = prices.filter((p) => p.price !== null)
+const checked = priced.filter((p) => isCheckedPrice(p.price_status)).length
+const bought = recipes.filter((r) => r.get_it === 'buy').length
 console.log(`✅ Data checks passed.`)
-console.log(`   ${recipes.length} recipes (${dropped.length} marked "Drop it" skipped${dropped.length ? ': ' + dropped.join(', ') : ''})`)
+console.log(`   ${recipes.length} recipes, ${bought} bought from sellers (${dropped.length} marked "Drop it" skipped${dropped.length ? ': ' + dropped.join(', ') : ''})`)
 console.log(`   ${ingredients.length} recipe ingredients`)
-console.log(`   ${prices.length} prices, ${priced} with a real Madina price, ${prices.length - priced} still blank (fallback prices will be used)`)
+console.log(`   ${prices.length} prices: ${checked} checked at Madina, ${priced.length - checked} estimates (plans show "example prices"), ${prices.length - priced.length} blank`)
+
+// Not errors, but listed loudly: the planner leaves these out rather than guess a price.
+const gaps = findGaps({ recipes, ingredients, prices })
+const warn = (title, items) => {
+  if (items.length) console.warn(`\n⚠️  ${title} (${items.length}):\n` + items.map((x) => '   - ' + x).join('\n'))
+}
+warn('Ingredients with no price yet. Recipes that need them are left out of plans', gaps.blankPrices)
+warn('Bought meals with no "Price outside". They are left out of plans', gaps.boughtWithoutPrice)
+warn('Ingredients with no "Keeps without a fridge (days)". Treated as keeping all week', gaps.noKeepsDays)
 
 if (process.argv.includes('--check')) process.exit(0)
 

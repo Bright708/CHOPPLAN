@@ -1,10 +1,21 @@
 import { useEffect, useRef } from 'react'
 import { useData } from '../data/useData.js'
-import { amount } from '../format.js'
+import { amount, cedisUp, itemPrice } from '../format.js'
 import { DAY_NAMES } from '../plan/generatePlan.js'
 
-// Bottom sheet with a meal's ingredients (scaled to how many it is cooked for) and steps.
-export default function MealSheet({ meal, dayIndex, onClose }) {
+// Where a bought meal comes from. The sheet's steps say so for some ("Buy from a morning koko
+// seller."); otherwise a chop bar or food seller.
+function whereToBuy(recipe, slot) {
+  const first = (recipe?.steps || '').split(/(?<=\.)\s/)[0]
+  if (/^buy\b/i.test(first)) return first
+  return slot === 'breakfast'
+    ? 'Buy it from a morning seller near your hostel.'
+    : 'Buy it from a chop bar or a food seller near you.'
+}
+
+// Bottom sheet for one meal: ingredients (scaled to how many it is cooked for) and steps, or,
+// for a bought meal, where to get it and the usual price.
+export default function MealSheet({ meal, buyToday = [], onClose }) {
   const { status, data } = useData()
   const closeRef = useRef(null)
 
@@ -24,6 +35,7 @@ export default function MealSheet({ meal, dayIndex, onClose }) {
   const recipe = data?.recipes.find((r) => r.id === meal.recipeId)
   const ingredients = data?.ingredients.filter((i) => i.recipeId === meal.recipeId) ?? []
   const leftover = meal.kind === 'leftover'
+  const bought = meal.kind === 'bought'
   const who = meal.servings === 1 ? '1 person' : `${meal.servings} people`
 
   return (
@@ -41,9 +53,11 @@ export default function MealSheet({ meal, dayIndex, onClose }) {
             <p className="mt-1.5 text-[15px] text-green-soft">
               {leftover
                 ? `Leftover from ${DAY_NAMES[meal.leftoverFrom]}'s dinner`
-                : meal.noCooking
-                  ? `No cooking, for ${who}`
-                  : `${meal.minutes} min, for ${who}`}
+                : bought
+                  ? `Bought ready to eat, for ${who}`
+                  : meal.noCooking
+                    ? `No cooking, for ${who}`
+                    : `${meal.minutes} min, for ${who}`}
             </p>
           </div>
           <button
@@ -64,6 +78,19 @@ export default function MealSheet({ meal, dayIndex, onClose }) {
             <p className="rounded-2xl bg-yellow-pale p-4 text-[16px] leading-[1.45] text-yellow-ink">
               You cooked extra of this last night. Heat it until it is steaming hot all the way through. Nothing to buy for this meal.
             </p>
+          ) : bought ? (
+            <>
+              <div className="rounded-2xl bg-red-pale p-4 text-[16px] leading-[1.45] text-red-buy">
+                <p className="font-bold">
+                  About GH¢{cedisUp(meal.pricePerPerson)} a plate
+                  {meal.servings > 1 && `, GH¢${cedisUp(meal.cost)} for ${who}`}
+                </p>
+                <p className="mt-1">{status === 'ready' ? whereToBuy(recipe, meal.slot) : 'Buy it from a chop bar or a food seller near you.'}</p>
+              </div>
+              <p className="mt-4 text-[15px] leading-[1.45] text-green-soft">
+                This one is too much work for a hostel kitchen, and a seller often makes it cheaper. It is not on your market list.
+              </p>
+            </>
           ) : status !== 'ready' ? (
             <p className="text-[16px] text-green-soft">{status === 'error' ? 'Recipe details need an internet connection.' : 'Loading the recipe…'}</p>
           ) : (
@@ -72,6 +99,16 @@ export default function MealSheet({ meal, dayIndex, onClose }) {
                 <p className="mb-4 rounded-2xl bg-yellow-pale p-4 text-[15px] font-semibold leading-[1.4] text-yellow-ink">
                   Cook double tonight. Half is tomorrow&rsquo;s lunch.
                 </p>
+              )}
+              {buyToday.length > 0 && (
+                <div className="mb-4 rounded-2xl bg-red-pale p-4 text-[15px] leading-[1.4] text-red-buy">
+                  {buyToday.map((b) => (
+                    <p key={b.ingredient} className="font-semibold">
+                      Buy {b.words} on the way home, about {itemPrice(b.cost)}.
+                    </p>
+                  ))}
+                  <p className="mt-1">It doesn&rsquo;t keep without a fridge, so buy it the day you cook.</p>
+                </div>
               )}
               <h3 className="text-[19px] font-extrabold">What you need</h3>
               <ul className="mt-1">
