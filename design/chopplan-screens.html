@@ -1,17 +1,13 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChopPlan screens (design reference)</title>
-<!--
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChopPlan screens (design reference)</title>
+    <!--
   ChopPlan: design reference for the six app screens.
   Open this file in any browser to click through the flow: Welcome, Budget, How you cook, Foods you avoid, Your week, Market list.
 
-  For Claude Code: this is the visual spec. Match its layout, copy, colours, sizes and interactions.
-  Rebuild the screens as React + Tailwind components; do not copy the small template runtime at the bottom.
-  Each screen is a <template> (markup with {{placeholders}} and <sc-for> loops) plus a class whose renderVals() returns those values.
-  Meals, prices and the week plan here are example data only; real plans come from the recipe sheet.
 
   Design tokens:
     green #0F4D3A (text, primary button)   soft text #3F6457
@@ -22,516 +18,2176 @@
     font: Bricolage Grotesque, headings 800 weight, -0.02em tracking
     primary button: 60px pill; back button: 44px circle; focus ring 3px #EF4130
 -->
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
-<style>
-html{background:#E9EFEC}
-body{margin:0}
-a{color:#0F4D3A}
-a:focus-visible,button:focus-visible{outline:3px solid #EF4130;outline-offset:3px}
-@keyframes drop{from{transform:translateY(-70px);opacity:0}to{transform:none;opacity:1}}
-.drop{animation:drop .7s cubic-bezier(.3,1.5,.5,1) both}
-@media (prefers-reduced-motion:reduce){.drop{animation:none}}
-.ing{transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .25s}
-@media (prefers-reduced-motion:reduce){.ing{transition:none}}
-.knob{transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
-@media (prefers-reduced-motion:reduce){.knob{transition:none}}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #EF4130;outline-offset:3px}
-.chip{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
-.chip:active{transform:scale(.94)}
-.box{transition:background .15s ease, border-color .15s ease}
-@media (prefers-reduced-motion: reduce){.box{transition:none}}
-#app{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px 0}
-#app > div{border-radius:36px;overflow:hidden;box-shadow:0 0 0 1px #C9D6D0}
-@media (max-width:420px){#app{padding:0} #app > div{border-radius:0;box-shadow:none;width:100vw!important;height:100vh!important}}
-</style>
-</head>
-<body>
-<div id="app"></div>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html {
+        background: #e9efec;
+      }
 
-<!-- ===== 1. Welcome ===== -->
-<template id="screen-Main">
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; display: flex; flex-direction: column">
-<div style="background: #FFD23F; padding: 26px 24px 0; height: 420px; box-sizing: border-box; display: flex; flex-direction: column; border-radius: 0 0 44px 44px">
-<div style="display: flex; justify-content: space-between; align-items: center">
-<span style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em">chopplan</span>
-<span style="font-size: 14px; font-weight: 600">for Legon students</span>
-</div>
-<svg viewBox="0 0 300 230" width="330" height="253" role="img" aria-label="An enamel market bowl full of tomatoes, eggs, plantain, onion and pepper" style="margin: auto -6px -18px; align-self: center">
-<ellipse cx="150" cy="122" rx="128" ry="24" fill="#DCE8E2" stroke="#0F4D3A" stroke-width="4"></ellipse>
-<g class="drop" style="animation-delay: .15s"><path d="M150 58C165 30 200 28 212 40C200 60 170 70 150 58z" fill="#3E9B5F" stroke="#0F4D3A" stroke-width="4" stroke-linejoin="round"></path></g>
-<g class="drop" style="animation-delay: .25s"><path d="M62 118C70 70 130 46 178 58" fill="none" stroke="#0F4D3A" stroke-width="28" stroke-linecap="round"></path><path d="M62 118C70 70 130 46 178 58" fill="none" stroke="#FFE680" stroke-width="20" stroke-linecap="round"></path></g>
-<g class="drop" style="animation-delay: .35s"><ellipse cx="140" cy="86" rx="17" ry="22" fill="#FFFFFF" stroke="#0F4D3A" stroke-width="4"></ellipse></g>
-<g class="drop" style="animation-delay: .45s"><ellipse cx="190" cy="80" rx="16" ry="21" fill="#FFFFFF" stroke="#0F4D3A" stroke-width="4"></ellipse></g>
-<g class="drop" style="animation-delay: .55s"><circle cx="98" cy="112" r="26" fill="#EF4130" stroke="#0F4D3A" stroke-width="4"></circle><path d="M89 88l9 6 8-6" fill="none" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></g>
-<g class="drop" style="animation-delay: .65s"><circle cx="214" cy="110" r="23" fill="#B5487F" stroke="#0F4D3A" stroke-width="4"></circle><path d="M214 87v-12" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round"></path></g>
-<g class="drop" style="animation-delay: .75s"><circle cx="158" cy="112" r="28" fill="#EF4130" stroke="#0F4D3A" stroke-width="4"></circle><path d="M149 86l9 6 9-6" fill="none" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></g>
-<g class="drop" style="animation-delay: .85s"><path d="M244 98c14-4 22 8 18 20-4 10-18 12-26 6 6-6 8-16 8-26z" fill="#EF4130" stroke="#0F4D3A" stroke-width="4" stroke-linejoin="round"></path><path d="M246 98c0-6 3-10 8-12" fill="none" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round"></path></g>
-<path d="M20 122Q24 218 150 220Q276 218 280 122Q240 148 150 148Q60 148 20 122z" fill="#FFFFFF" stroke="#0F4D3A" stroke-width="4" stroke-linejoin="round"></path>
-<circle cx="72" cy="176" r="9" fill="#EF4130"></circle><circle cx="110" cy="192" r="7" fill="#FFD23F" stroke="#0F4D3A" stroke-width="2"></circle><circle cx="150" cy="180" r="10" fill="#EF4130"></circle><circle cx="190" cy="192" r="7" fill="#FFD23F" stroke="#0F4D3A" stroke-width="2"></circle><circle cx="228" cy="176" r="9" fill="#EF4130"></circle>
-</svg>
-</div>
+      body {
+        margin: 0;
+      }
 
-<div style="padding: 30px 24px 32px; display: flex; flex-direction: column; flex: 1">
-<h1 style="margin: 0; font-size: 38px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em">A week of food that fits your money.</h1>
-<p style="margin: 14px 0 0; font-size: 17px; line-height: 1.45; color: #3F6457">Tell us your budget. We plan meals you can cook on one burner, and the shopping list for Madina market.</p>
-<a href="#Budget" style="margin-top: auto; display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 30px; background: #0F4D3A; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">Plan my week</a>
-<p style="margin: 12px 0 0; text-align: center; font-size: 14px; color: #3F6457">Free, and no sign-up</p>
-</div>
-</div>
-</template>
-<!-- ===== 2. Budget ===== -->
-<template id="screen-Budget">
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; display: flex; flex-direction: column; padding: 20px 24px 32px">
-<div style="display: flex; align-items: center; justify-content: space-between">
-<a href="#Main" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #F1F5F3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
-<span style="font-size: 15px; font-weight: 600">Step 1 of 3</span>
-</div>
+      a {
+        color: #0f4d3a;
+      }
 
-<h1 style="margin: 16px 0 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em">How much can you spend on food this week?</h1>
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #ef4130;
+        outline-offset: 3px;
+      }
 
-<svg viewBox="0 0 300 230" width="232" height="178" role="img" aria-label="Market bowl that fills as your budget grows" style="align-self: center; margin-top: 8px">
-<ellipse cx="150" cy="122" rx="128" ry="24" fill="#DCE8E2" stroke="#0F4D3A" stroke-width="4"></ellipse>
-<g class="ing" style="{{s7}}"><path d="M150 58C165 30 200 28 212 40C200 60 170 70 150 58z" fill="#3E9B5F" stroke="#0F4D3A" stroke-width="4" stroke-linejoin="round"></path></g>
-<g class="ing" style="{{s5}}"><path d="M62 118C70 70 130 46 178 58" fill="none" stroke="#0F4D3A" stroke-width="28" stroke-linecap="round"></path><path d="M62 118C70 70 130 46 178 58" fill="none" stroke="#FFE680" stroke-width="20" stroke-linecap="round"></path></g>
-<g class="ing" style="{{s3}}"><ellipse cx="140" cy="86" rx="17" ry="22" fill="#FFFFFF" stroke="#0F4D3A" stroke-width="4"></ellipse></g>
-<g class="ing" style="{{s6}}"><ellipse cx="190" cy="80" rx="16" ry="21" fill="#FFFFFF" stroke="#0F4D3A" stroke-width="4"></ellipse></g>
-<g class="ing" style="{{s0}}"><circle cx="98" cy="112" r="26" fill="#EF4130" stroke="#0F4D3A" stroke-width="4"></circle><path d="M89 88l9 6 8-6" fill="none" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></g>
-<g class="ing" style="{{s2}}"><circle cx="214" cy="110" r="23" fill="#B5487F" stroke="#0F4D3A" stroke-width="4"></circle><path d="M214 87v-12" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round"></path></g>
-<g class="ing" style="{{s1}}"><circle cx="158" cy="112" r="28" fill="#EF4130" stroke="#0F4D3A" stroke-width="4"></circle><path d="M149 86l9 6 9-6" fill="none" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></g>
-<g class="ing" style="{{s4}}"><path d="M244 98c14-4 22 8 18 20-4 10-18 12-26 6 6-6 8-16 8-26z" fill="#EF4130" stroke="#0F4D3A" stroke-width="4" stroke-linejoin="round"></path><path d="M246 98c0-6 3-10 8-12" fill="none" stroke="#0F4D3A" stroke-width="4" stroke-linecap="round"></path></g>
-<path d="M20 122Q24 218 150 220Q276 218 280 122Q240 148 150 148Q60 148 20 122z" fill="#FFFFFF" stroke="#0F4D3A" stroke-width="4" stroke-linejoin="round"></path>
-<circle cx="72" cy="176" r="9" fill="#EF4130"></circle><circle cx="110" cy="192" r="7" fill="#FFD23F" stroke="#0F4D3A" stroke-width="2"></circle><circle cx="150" cy="180" r="10" fill="#EF4130"></circle><circle cx="190" cy="192" r="7" fill="#FFD23F" stroke="#0F4D3A" stroke-width="2"></circle><circle cx="228" cy="176" r="9" fill="#EF4130"></circle>
-</svg>
+      @keyframes drop {
+        from {
+          transform: translateY(-70px);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
 
-<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px">
-<button type="button" onClick="{{minus}}" aria-label="Lower budget by 10 cedis" style="width: 56px; height: 56px; border-radius: 28px; border: none; background: #F1F5F3; color: #0F4D3A; font-family: inherit; font-size: 30px; font-weight: 700; cursor: pointer">−</button>
-<div style="text-align: center">
-<div style="font-size: 54px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums">GH¢{{budget}}</div>
-<div style="font-size: 15px; margin-top: 6px; color: #3F6457">{{bowlNote}}</div>
-</div>
-<button type="button" onClick="{{plus}}" aria-label="Raise budget by 10 cedis" style="width: 56px; height: 56px; border-radius: 28px; border: none; background: #F1F5F3; color: #0F4D3A; font-family: inherit; font-size: 30px; font-weight: 700; cursor: pointer">+</button>
-</div>
+      .drop {
+        animation: drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+      }
 
-<div style="margin-top: 26px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
-<span style="font-size: 17px; font-weight: 700">Cooking for</span>
-<div style="display: flex; background: #F1F5F3; border-radius: 24px; padding: 4px">
-<sc-for list="{{peopleOpts}}" as="p">
-<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="{{p.style}}">{{p.label}}</button>
-</sc-for>
-</div>
-</div>
+      @media (prefers-reduced-motion: reduce) {
+        .drop {
+          animation: none;
+        }
+      }
 
-<div style="margin-top: 22px">
-<div style="font-size: 17px; font-weight: 700">Meals to plan</div>
-<div style="margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-<sc-for list="{{meals}}" as="m">
-<button type="button" onClick="{{m.toggle}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}}</button>
-</sc-for>
-</div>
-<div style="margin-top: 8px; font-size: 14px; color: #3F6457">{{mealsNote}}</div>
-</div>
+      .ing {
+        transition:
+          transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+          opacity 0.25s;
+      }
 
-<a href="#Cooking" style="margin-top: auto; display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 30px; background: #0F4D3A; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">Next</a>
-</div>
-</template>
-<!-- ===== 3. How you cook ===== -->
-<template id="screen-Cooking">
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; display: flex; flex-direction: column; padding: 20px 24px 32px">
-<div style="display: flex; align-items: center; justify-content: space-between">
-<a href="#Budget" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #F1F5F3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
-<span style="font-size: 15px; font-weight: 600">Step 2 of 3</span>
-</div>
+      @media (prefers-reduced-motion: reduce) {
+        .ing {
+          transition: none;
+        }
+      }
 
-<h1 style="margin: 16px 0 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em">What do you cook with?</h1>
-<p style="margin: 10px 0 0; font-size: 17px; line-height: 1.4; color: #3F6457">Switch on everything you have in your room. We only plan meals you can actually make.</p>
+      .knob {
+        transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+      }
 
-<div style="margin-top: 26px; display: flex; flex-direction: column">
-<sc-for list="{{tools}}" as="t">
-<button type="button" role="switch" aria-checked="{{t.pressed}}" onClick="{{t.toggle}}" style="display: flex; align-items: center; gap: 16px; padding: 16px 0; background: none; border: none; border-bottom: 1.5px solid #E3EAE6; font-family: inherit; color: #0F4D3A; text-align: left; cursor: pointer">
-<span style="{{t.iconBox}}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span>
-<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
-<span style="font-size: 19px; font-weight: 700">{{t.label}}</span>
-<span style="font-size: 15px; color: #3F6457">{{t.note}}</span>
-</span>
-<span style="{{t.track}}"><span class="knob" style="{{t.knob}}"></span></span>
-</button>
-</sc-for>
-</div>
+      @media (prefers-reduced-motion: reduce) {
+        .knob {
+          transition: none;
+        }
+      }
 
-<div style="margin-top: 22px; display: flex; gap: 12px; align-items: flex-start">
-<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg>
-<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #3F6457">{{fridgeNote}}</p>
-</div>
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #ef4130;
+        outline-offset: 3px;
+      }
 
-<a href="#Avoid" style="margin-top: auto; display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 30px; background: #0F4D3A; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">Next</a>
-</div>
-</template>
-<!-- ===== 4. Foods you avoid ===== -->
-<template id="screen-Avoid">
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; display: flex; flex-direction: column; padding: 20px 24px 32px">
-<div style="display: flex; align-items: center; justify-content: space-between">
-<a href="#Cooking" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #F1F5F3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
-<span style="font-size: 15px; font-weight: 600">Step 3 of 3</span>
-</div>
+      .chip {
+        transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+      }
 
-<h1 style="margin: 16px 0 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em">Anything you don't eat?</h1>
-<p style="margin: 10px 0 0; font-size: 17px; line-height: 1.4; color: #3F6457">Tap a food to take it off your plate. Skip this if you eat everything.</p>
+      .chip:active {
+        transform: scale(0.94);
+      }
 
-<div style="margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px">
-<sc-for list="{{foods}}" as="f">
-<button type="button" class="chip" onClick="{{f.toggle}}" aria-pressed="{{f.pressed}}" style="{{f.style}}"><span style="{{f.dot}}"></span><span style="{{f.text}}">{{f.label}}</span></button>
-</sc-for>
-</div>
+      .box {
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
 
-<label style="margin-top: 26px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; font-weight: 700">Something else?
-<input type="text" placeholder="Type a food, like garden eggs" style="height: 54px; box-sizing: border-box; border-radius: 16px; border: 2px solid #C9D6D0; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 17px; font-weight: 400; color: #0F4D3A">
-</label>
+      @media (prefers-reduced-motion: reduce) {
+        .box {
+          transition: none;
+        }
+      }
 
-<p style="margin: 18px 0 0; font-size: 16px; font-weight: 600">{{summary}}</p>
+      #app {
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 24px 0;
+      }
 
-<a href="#Week" style="margin-top: auto; display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 30px; background: #0F4D3A; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">Plan my week</a>
-</div>
-</template>
-<!-- ===== 5. Your week ===== -->
-<template id="screen-Week">
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; display: flex; flex-direction: column; padding-bottom: 28px">
-<div style="background: #0F4D3A; color: #FFFFFF; padding: 20px 24px 24px; border-radius: 0 0 36px 36px">
-<div style="display: flex; align-items: center; justify-content: space-between">
-<a href="#Avoid" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
-<span style="font-size: 15px; font-weight: 600; color: #FFD23F">3 meals a day, 1 person</span>
-</div>
-<h1 style="margin: 16px 0 0; font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -0.03em">Your week</h1>
-<p style="margin: 10px 0 0; font-size: 17px">GH¢215 of your GH¢220 <span style="opacity: .75">(example prices)</span></p>
-<div style="margin-top: 10px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); display: flex; overflow: hidden"><div style="height: 10px; width: 84%; background: #FFD23F"></div><div style="height: 10px; width: 14%; background: #F7A08F"></div></div>
-<p style="margin: 8px 0 0; font-size: 15px; display: flex; gap: 16px"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #FFD23F; margin-right: 6px"></span>GH¢185 at the market</span><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #F7A08F; margin-right: 6px"></span>GH¢30 from sellers</span></p>
-</div>
+      #app > div {
+        border-radius: 36px;
+        overflow: hidden;
+        box-shadow: 0 0 0 1px #c9d6d0;
+      }
 
-<div role="tablist" aria-label="Day of the week" style="padding: 16px 16px 4px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
-<sc-for list="{{tabs}}" as="t">
-<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
-</sc-for>
-</div>
+      @media (max-width: 420px) {
+        #app {
+          padding: 0;
+        }
+        #app > div {
+          border-radius: 0;
+          box-shadow: none;
+          width: 100vw !important;
+          height: 100vh !important;
+        }
+      }
+    </style>
+  </head>
 
-<div style="padding: 12px 24px 0; display: flex; flex-direction: column">
-<sc-for list="{{slots}}" as="s">
-<div style="display: flex; gap: 16px">
-<div style="display: flex; flex-direction: column; align-items: center; width: 18px; padding-top: 6px">
-<span style="{{s.dot}}"></span>
-<span style="{{s.line}}"></span>
-</div>
-<div style="flex: 1; padding-bottom: 20px; min-width: 0">
-<div style="font-size: 15px; font-weight: 600; color: #3F6457">{{s.slot}}</div>
-<div style="margin-top: 2px; font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em">{{s.meal}}</div>
-<div style="margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
-<span style="{{s.tag}}">{{s.note}}</span>
-<button type="button" onClick="{{s.swap}}" aria-label="Swap {{s.slot}}" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid #C9D6D0; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; color: #0F4D3A; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg>Swap</button>
-</div>
-</div>
-</div>
-</sc-for>
-</div>
+  <body>
+    <div id="app"></div>
 
-<p style="margin: 0 24px; font-size: 15px; color: #3F6457">{{swapsLeft}}</p>
+    <!-- ===== 1. Welcome ===== -->
+    <template id="screen-Main">
+      <div
+        style="
+          width: 390px;
+          height: 844px;
+          box-sizing: border-box;
+          background: #ffffff;
+          color: #0f4d3a;
+          font-family: &quot;Bricolage Grotesque&quot;, sans-serif;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        <div
+          style="
+            background: #ffd23f;
+            padding: 26px 24px 0;
+            height: 420px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            border-radius: 0 0 44px 44px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <span
+              style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em"
+              >chopplan</span
+            >
+            <span style="font-size: 14px; font-weight: 600"
+              >for Legon students</span
+            >
+          </div>
+          <svg
+            viewBox="0 0 300 230"
+            width="330"
+            height="253"
+            role="img"
+            aria-label="An enamel market bowl full of tomatoes, eggs, plantain, onion and pepper"
+            style="margin: auto -6px -18px; align-self: center"
+          >
+            <ellipse
+              cx="150"
+              cy="122"
+              rx="128"
+              ry="24"
+              fill="#DCE8E2"
+              stroke="#0F4D3A"
+              stroke-width="4"
+            ></ellipse>
+            <g class="drop" style="animation-delay: 0.15s">
+              <path
+                d="M150 58C165 30 200 28 212 40C200 60 170 70 150 58z"
+                fill="#3E9B5F"
+                stroke="#0F4D3A"
+                stroke-width="4"
+                stroke-linejoin="round"
+              ></path>
+            </g>
+            <g class="drop" style="animation-delay: 0.25s">
+              <path
+                d="M62 118C70 70 130 46 178 58"
+                fill="none"
+                stroke="#0F4D3A"
+                stroke-width="28"
+                stroke-linecap="round"
+              ></path>
+              <path
+                d="M62 118C70 70 130 46 178 58"
+                fill="none"
+                stroke="#FFE680"
+                stroke-width="20"
+                stroke-linecap="round"
+              ></path>
+            </g>
+            <g class="drop" style="animation-delay: 0.35s">
+              <ellipse
+                cx="140"
+                cy="86"
+                rx="17"
+                ry="22"
+                fill="#FFFFFF"
+                stroke="#0F4D3A"
+                stroke-width="4"
+              ></ellipse>
+            </g>
+            <g class="drop" style="animation-delay: 0.45s">
+              <ellipse
+                cx="190"
+                cy="80"
+                rx="16"
+                ry="21"
+                fill="#FFFFFF"
+                stroke="#0F4D3A"
+                stroke-width="4"
+              ></ellipse>
+            </g>
+            <g class="drop" style="animation-delay: 0.55s">
+              <circle
+                cx="98"
+                cy="112"
+                r="26"
+                fill="#EF4130"
+                stroke="#0F4D3A"
+                stroke-width="4"
+              ></circle>
+              <path
+                d="M89 88l9 6 8-6"
+                fill="none"
+                stroke="#0F4D3A"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              ></path>
+            </g>
+            <g class="drop" style="animation-delay: 0.65s">
+              <circle
+                cx="214"
+                cy="110"
+                r="23"
+                fill="#B5487F"
+                stroke="#0F4D3A"
+                stroke-width="4"
+              ></circle>
+              <path
+                d="M214 87v-12"
+                stroke="#0F4D3A"
+                stroke-width="4"
+                stroke-linecap="round"
+              ></path>
+            </g>
+            <g class="drop" style="animation-delay: 0.75s">
+              <circle
+                cx="158"
+                cy="112"
+                r="28"
+                fill="#EF4130"
+                stroke="#0F4D3A"
+                stroke-width="4"
+              ></circle>
+              <path
+                d="M149 86l9 6 9-6"
+                fill="none"
+                stroke="#0F4D3A"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              ></path>
+            </g>
+            <g class="drop" style="animation-delay: 0.85s">
+              <path
+                d="M244 98c14-4 22 8 18 20-4 10-18 12-26 6 6-6 8-16 8-26z"
+                fill="#EF4130"
+                stroke="#0F4D3A"
+                stroke-width="4"
+                stroke-linejoin="round"
+              ></path>
+              <path
+                d="M246 98c0-6 3-10 8-12"
+                fill="none"
+                stroke="#0F4D3A"
+                stroke-width="4"
+                stroke-linecap="round"
+              ></path>
+            </g>
+            <path
+              d="M20 122Q24 218 150 220Q276 218 280 122Q240 148 150 148Q60 148 20 122z"
+              fill="#FFFFFF"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linejoin="round"
+            ></path>
+            <circle cx="72" cy="176" r="9" fill="#EF4130"></circle>
+            <circle
+              cx="110"
+              cy="192"
+              r="7"
+              fill="#FFD23F"
+              stroke="#0F4D3A"
+              stroke-width="2"
+            ></circle>
+            <circle cx="150" cy="180" r="10" fill="#EF4130"></circle>
+            <circle
+              cx="190"
+              cy="192"
+              r="7"
+              fill="#FFD23F"
+              stroke="#0F4D3A"
+              stroke-width="2"
+            ></circle>
+            <circle cx="228" cy="176" r="9" fill="#EF4130"></circle>
+          </svg>
+        </div>
 
-<a href="#Shopping" style="margin: auto 24px 0; display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 30px; background: #0F4D3A; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">See my market list</a>
-</div>
-</template>
-<!-- ===== 6. Market list ===== -->
-<template id="screen-Shopping">
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #0F4D3A; font-family: 'Bricolage Grotesque', sans-serif; display: flex; flex-direction: column">
-<div style="padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between">
-<a href="#Week" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #F1F5F3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
-<span style="font-size: 15px; font-weight: 600; color: #3F6457">Madina market</span>
-</div>
-<div style="padding: 14px 24px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
-<h1 style="margin: 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em">Market list</h1>
-<div style="text-align: right; font-variant-numeric: tabular-nums">
-<div style="font-size: 28px; font-weight: 800; line-height: 1">GH¢185</div>
-<div style="font-size: 14px; color: #3F6457">example prices</div>
-</div>
-</div>
-<div role="tablist" aria-label="Shopping trip" style="margin: 16px 24px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 30px; background: #F1F5F3">
-<sc-for list="{{trips}}" as="t">
-<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 16px; font-weight: 800">{{t.day}}</span><span style="font-size: 14px; font-variant-numeric: tabular-nums">GH¢{{t.total}}</span></button>
-</sc-for>
-</div>
-<p style="margin: 10px 24px 0; font-size: 15px; line-height: 1.35; color: #3F6457">{{tripNote}}</p>
-<div style="margin: 12px 24px 0; display: flex; align-items: center; gap: 12px">
-<div style="flex: 1; height: 10px; border-radius: 5px; background: #F1F5F3"><div style="{{bar}}"></div></div>
-<span style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap">{{progress}}</span>
-</div>
+        <div
+          style="
+            padding: 30px 24px 32px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+          "
+        >
+          <h1
+            style="
+              margin: 0;
+              font-size: 38px;
+              line-height: 1.02;
+              font-weight: 800;
+              letter-spacing: -0.03em;
+            "
+          >
+            A week of food that fits your money.
+          </h1>
+          <p
+            style="
+              margin: 14px 0 0;
+              font-size: 17px;
+              line-height: 1.45;
+              color: #3f6457;
+            "
+          >
+            Tell us your budget. We plan meals you can cook on one burner, and
+            the shopping list for Madina market.
+          </p>
+          <a
+            href="#Budget"
+            style="
+              margin-top: auto;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              height: 60px;
+              border-radius: 30px;
+              background: #0f4d3a;
+              color: #ffffff;
+              font-size: 19px;
+              font-weight: 700;
+              text-decoration: none;
+            "
+            >Plan my week</a
+          >
+          <p
+            style="
+              margin: 12px 0 0;
+              text-align: center;
+              font-size: 14px;
+              color: #3f6457;
+            "
+          >
+            Free, and no sign-up
+          </p>
+        </div>
+      </div>
+    </template>
+    <!-- ===== 2. Budget ===== -->
+    <template id="screen-Budget">
+      <div
+        style="
+          width: 390px;
+          height: 844px;
+          box-sizing: border-box;
+          background: #ffffff;
+          color: #0f4d3a;
+          font-family: &quot;Bricolage Grotesque&quot;, sans-serif;
+          display: flex;
+          flex-direction: column;
+          padding: 20px 24px 32px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <a
+            href="#Main"
+            aria-label="Back"
+            style="
+              width: 44px;
+              height: 44px;
+              border-radius: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #f1f5f3;
+            "
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6"></path></svg
+          ></a>
+          <span style="font-size: 15px; font-weight: 600">Step 1 of 3</span>
+        </div>
 
-<div style="flex: 1; overflow-y: auto; padding: 8px 24px 12px">
-<sc-for list="{{groups}}" as="g">
-<div style="margin-top: 16px">
-<div style="display: flex; align-items: center; gap: 10px">
-<span style="{{g.dot}}"></span>
-<h2 style="margin: 0; font-size: 19px; font-weight: 800">{{g.name}}</h2>
-<span style="margin-left: auto; font-size: 15px; color: #3F6457; font-variant-numeric: tabular-nums">GH¢{{g.total}}</span>
-</div>
-<sc-for list="{{g.items}}" as="it">
-<button type="button" role="checkbox" aria-checked="{{it.checked}}" onClick="{{it.toggle}}" style="width: 100%; display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 0; border: 0; border-bottom: 1px solid #E3EAE6; background: none; font-family: inherit; color: #0F4D3A; cursor: pointer; text-align: left">
-<span class="box" style="{{it.box}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{it.tick}}"><path d="M5 12l5 5 9-10"></path></svg></span>
-<span style="{{it.label}}">{{it.name}}</span>
-<span style="font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums">¢{{it.price}}</span>
-</button>
-</sc-for>
-</div>
-</sc-for>
-</div>
+        <h1
+          style="
+            margin: 16px 0 0;
+            font-size: 30px;
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+          "
+        >
+          How much can you spend on food this week?
+        </h1>
 
-<div style="padding: 12px 24px 28px; display: flex; gap: 10px; border-top: 1px solid #E3EAE6">
-<button type="button" style="flex: 1; height: 60px; border-radius: 30px; border: 2px solid #C9D6D0; background: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 700; color: #0F4D3A; cursor: pointer">Save image</button>
-<button type="button" style="flex: 1.4; height: 60px; border-radius: 30px; border: 0; background: #0F4D3A; font-family: inherit; font-size: 17px; font-weight: 700; color: #FFFFFF; cursor: pointer">Send on WhatsApp</button>
-</div>
-</div>
-</template>
+        <svg
+          viewBox="0 0 300 230"
+          width="232"
+          height="178"
+          role="img"
+          aria-label="Market bowl that fills as your budget grows"
+          style="align-self: center; margin-top: 8px"
+        >
+          <ellipse
+            cx="150"
+            cy="122"
+            rx="128"
+            ry="24"
+            fill="#DCE8E2"
+            stroke="#0F4D3A"
+            stroke-width="4"
+          ></ellipse>
+          <g class="ing" style="{{s7}}">
+            <path
+              d="M150 58C165 30 200 28 212 40C200 60 170 70 150 58z"
+              fill="#3E9B5F"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linejoin="round"
+            ></path>
+          </g>
+          <g class="ing" style="{{s5}}">
+            <path
+              d="M62 118C70 70 130 46 178 58"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="28"
+              stroke-linecap="round"
+            ></path>
+            <path
+              d="M62 118C70 70 130 46 178 58"
+              fill="none"
+              stroke="#FFE680"
+              stroke-width="20"
+              stroke-linecap="round"
+            ></path>
+          </g>
+          <g class="ing" style="{{s3}}">
+            <ellipse
+              cx="140"
+              cy="86"
+              rx="17"
+              ry="22"
+              fill="#FFFFFF"
+              stroke="#0F4D3A"
+              stroke-width="4"
+            ></ellipse>
+          </g>
+          <g class="ing" style="{{s6}}">
+            <ellipse
+              cx="190"
+              cy="80"
+              rx="16"
+              ry="21"
+              fill="#FFFFFF"
+              stroke="#0F4D3A"
+              stroke-width="4"
+            ></ellipse>
+          </g>
+          <g class="ing" style="{{s0}}">
+            <circle
+              cx="98"
+              cy="112"
+              r="26"
+              fill="#EF4130"
+              stroke="#0F4D3A"
+              stroke-width="4"
+            ></circle>
+            <path
+              d="M89 88l9 6 8-6"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            ></path>
+          </g>
+          <g class="ing" style="{{s2}}">
+            <circle
+              cx="214"
+              cy="110"
+              r="23"
+              fill="#B5487F"
+              stroke="#0F4D3A"
+              stroke-width="4"
+            ></circle>
+            <path
+              d="M214 87v-12"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linecap="round"
+            ></path>
+          </g>
+          <g class="ing" style="{{s1}}">
+            <circle
+              cx="158"
+              cy="112"
+              r="28"
+              fill="#EF4130"
+              stroke="#0F4D3A"
+              stroke-width="4"
+            ></circle>
+            <path
+              d="M149 86l9 6 9-6"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            ></path>
+          </g>
+          <g class="ing" style="{{s4}}">
+            <path
+              d="M244 98c14-4 22 8 18 20-4 10-18 12-26 6 6-6 8-16 8-26z"
+              fill="#EF4130"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linejoin="round"
+            ></path>
+            <path
+              d="M246 98c0-6 3-10 8-12"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="4"
+              stroke-linecap="round"
+            ></path>
+          </g>
+          <path
+            d="M20 122Q24 218 150 220Q276 218 280 122Q240 148 150 148Q60 148 20 122z"
+            fill="#FFFFFF"
+            stroke="#0F4D3A"
+            stroke-width="4"
+            stroke-linejoin="round"
+          ></path>
+          <circle cx="72" cy="176" r="9" fill="#EF4130"></circle>
+          <circle
+            cx="110"
+            cy="192"
+            r="7"
+            fill="#FFD23F"
+            stroke="#0F4D3A"
+            stroke-width="2"
+          ></circle>
+          <circle cx="150" cy="180" r="10" fill="#EF4130"></circle>
+          <circle
+            cx="190"
+            cy="192"
+            r="7"
+            fill="#FFD23F"
+            stroke="#0F4D3A"
+            stroke-width="2"
+          ></circle>
+          <circle cx="228" cy="176" r="9" fill="#EF4130"></circle>
+        </svg>
 
-<script>
-// Tiny template runtime so the screens run as plain HTML (prototype only).
-class DCLogic {
-  constructor(props) { this.props = props || {}; this.state = {}; }
-  setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); this._render && this._render(); }
-}
-function lookup(path, scope) {
-  return path.trim().split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
-}
-function fill(str, scope) {
-  const whole = str.match(/^\{\{([^}]+)\}\}$/);
-  if (whole) return lookup(whole[1], scope);
-  return str.replace(/\{\{([^}]+)\}\}/g, (_, p) => { const v = lookup(p, scope); return v == null ? '' : v; });
-}
-function build(node, scope, out) {
-  if (node.nodeType === 3) { out.appendChild(document.createTextNode(fill(node.data, scope))); return; }
-  if (node.nodeType !== 1) return;
-  if (node.localName === 'sc-for') {
-    const list = fill(node.getAttribute('list'), scope) || [];
-    const as = node.getAttribute('as');
-    list.forEach(item => node.childNodes.forEach(c => build(c, { ...scope, [as]: item }, out)));
-    return;
-  }
-  const el = node.namespaceURI === 'http://www.w3.org/2000/svg'
-    ? document.createElementNS(node.namespaceURI, node.localName)
-    : document.createElement(node.localName);
-  for (const a of node.attributes) {
-    if (/^on/i.test(a.name)) { const fn = fill(a.value, scope); if (typeof fn === 'function') el['on' + a.name.slice(2).toLowerCase()] = fn; continue; }
-    const v = fill(a.value, scope);
-    if (v === false || v == null) continue;
-    el.setAttribute(a.name, v === true ? '' : v);
-  }
-  node.childNodes.forEach(c => build(c, scope, el));
-  out.appendChild(el);
-}
-// Patch the live DOM in place so CSS transitions still play.
-function morph(a, b) {
-  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
-  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
-  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
-  for (const at of b.attributes) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
-  a.onclick = b.onclick;
-  const ac = [...a.childNodes], bc = [...b.childNodes];
-  bc.forEach((n, i) => ac[i] ? morph(ac[i], n) : a.appendChild(n));
-  ac.slice(bc.length).forEach(n => n.remove());
-}
-function start(screens, first) {
-  const app = document.getElementById('app');
-  let current = null, inst = null;
-  function show() {
-    const name = (location.hash.slice(1) || first);
-    if (!screens[name]) return;
-    if (name !== current) { current = name; inst = new screens[name]({}); inst._render = render; app.innerHTML = ''; }
-    render();
-    window.scrollTo(0, 0);
-  }
-  function render() {
-    const tpl = document.getElementById('screen-' + current).content;
-    const frag = document.createDocumentFragment();
-    const scope = inst.renderVals();
-    tpl.childNodes.forEach(c => build(c, scope, frag));
-    if (!app.firstChild) app.appendChild(frag);
-    else morph(app.firstElementChild, [...frag.childNodes].find(n => n.nodeType === 1));
-  }
-  addEventListener('hashchange', show);
-  show();
-}
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 6px;
+          "
+        >
+          <button
+            type="button"
+            onClick="{{minus}}"
+            aria-label="Lower budget by 10 cedis"
+            style="
+              width: 56px;
+              height: 56px;
+              border-radius: 28px;
+              border: none;
+              background: #f1f5f3;
+              color: #0f4d3a;
+              font-family: inherit;
+              font-size: 30px;
+              font-weight: 700;
+              cursor: pointer;
+            "
+          >
+            −
+          </button>
+          <div style="text-align: center">
+            <div
+              style="
+                font-size: 54px;
+                font-weight: 800;
+                letter-spacing: -0.04em;
+                line-height: 1;
+                font-variant-numeric: tabular-nums;
+              "
+            >
+              GH¢{{budget}}
+            </div>
+            <div style="font-size: 15px; margin-top: 6px; color: #3f6457">
+              {{bowlNote}}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick="{{plus}}"
+            aria-label="Raise budget by 10 cedis"
+            style="
+              width: 56px;
+              height: 56px;
+              border-radius: 28px;
+              border: none;
+              background: #f1f5f3;
+              color: #0f4d3a;
+              font-family: inherit;
+              font-size: 30px;
+              font-weight: 700;
+              cursor: pointer;
+            "
+          >
+            +
+          </button>
+        </div>
 
-const screens = {};
-// ----- 1. Welcome -----
-screens.Main = class extends DCLogic {
-renderVals() {
-return {};
-}
-};
-// ----- 2. Budget -----
-screens.Budget = class extends DCLogic {
-constructor(props) { super(props); this.state = { budget: 150, people: 1, meals: { Breakfast: true, Lunch: true, Dinner: true } }; }
-renderVals() {
-const s = this.state, b = s.budget;
-const set = (v) => this.setState({ budget: Math.max(50, Math.min(400, v)) });
-const thresholds = [50, 80, 110, 140, 170, 210, 260, 320];
-const vis = {};
-thresholds.forEach((t, i) => { vis['s' + i] = b >= t ? 'opacity: 1; transform: none' : 'opacity: 0; transform: translateY(-50px)'; });
-const segOn = 'min-width: 46px; height: 40px; border-radius: 20px; border: none; background: #0F4D3A; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer';
-const segOff = 'min-width: 46px; height: 40px; border-radius: 20px; border: none; background: transparent; color: #0F4D3A; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer';
-const count = Object.values(s.meals).filter(Boolean).length;
-return {
-...vis,
-budget: b,
-bowlNote: b < 100 ? 'Tight, but we can make it work' : b < 190 ? 'Enough for simple, filling meals' : 'Room for chicken and fish too',
-minus: () => set(b - 10),
-plus: () => set(b + 10),
-peopleOpts: [['Me', 1], ['2', 2], ['3', 3], ['4+', 4]].map(([label, n]) => ({ label, pressed: s.people === n ? 'true' : 'false', style: s.people === n ? segOn : segOff, pick: () => this.setState({ people: n }) })),
-meals: ['Breakfast', 'Lunch', 'Dinner'].map((k) => {
-const sel = !!s.meals[k];
-return {
-label: k, pressed: sel ? 'true' : 'false',
-style: 'height: 48px; border-radius: 16px; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; ' + (sel ? 'background: #FFD23F; color: #0F4D3A; border: 2px solid #0F4D3A' : 'background: #FFFFFF; color: #3F6457; border: 2px dashed #B9CBC3'),
-toggle: () => { if (sel && count === 1) return; this.setState({ meals: { ...s.meals, [k]: !sel } }); }
-};
-}),
-mealsNote: count === 3 ? 'Lunch is usually last night’s leftovers, so it costs less.' : 'Your budget only covers the meals you picked.'
-};
-}
-};
-// ----- 3. How you cook -----
-screens.Cooking = class extends DCLogic {
-constructor(props) { super(props); this.state = { on: { gas: true, cooker: false, stove: false, fridge: false } }; }
-renderVals() {
-const on = this.state.on;
-const defs = [
-{ id: 'gas', label: 'Gas burner', note: 'One or two rings', icon: 'M12 3c2 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-4 0-7zM4 21h16' },
-{ id: 'cooker', label: 'Rice cooker', note: 'Good for one-pot meals', icon: 'M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-7zM7 10a5 5 0 0 1 10 0M12 5V3' },
-{ id: 'stove', label: 'Electric stove', note: 'Hot plate or coil', icon: 'M4 6h16v13H4zM8 12.5a1.5 1.5 0 1 0 .01 0M16 12.5a1.5 1.5 0 1 0 .01 0M4 9h16' },
-{ id: 'fridge', label: 'Fridge', note: 'Yours or a shared one', icon: 'M7 3h10v18H7zM7 10h10M10 6v2M10 13v3' }
-];
-return {
-fridgeNote: on.fridge ? 'With a fridge, you can buy everything in one market trip.' : 'No fridge? We split your market list into two trips, so tomatoes and greens are still fresh when you cook them.',
-tools: defs.map((d) => {
-const sel = !!on[d.id];
-return {
-label: d.label, note: d.note, icon: d.icon, pressed: sel ? 'true' : 'false',
-iconBox: 'flex: none; width: 52px; height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; color: #0F4D3A; background: ' + (sel ? '#FFD23F' : '#F1F5F3'),
-track: 'flex: none; width: 54px; height: 32px; border-radius: 16px; position: relative; background: ' + (sel ? '#0F4D3A' : '#C9D6D0'),
-knob: 'position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 12px; background: #FFFFFF; transform: translateX(' + (sel ? '22px' : '0') + ')',
-toggle: () => this.setState({ on: { ...on, [d.id]: !sel } })
-};
-})
-};
-}
-};
-// ----- 4. Foods you avoid -----
-screens.Avoid = class extends DCLogic {
-constructor(props) { super(props); this.state = { off: { Pork: true } }; }
-renderVals() {
-const off = this.state.off;
-const list = [['Pork', '#F2A7A0'], ['Beef and goat', '#9C3B2E'], ['Chicken', '#F4D7A1'], ['Fish', '#7FA7C2'], ['Eggs', '#FFFFFF'], ['Beans', '#C9A27A'], ['Okro', '#3E9B5F'], ['Kontomire', '#1F7A4A'], ['Spicy pepper', '#EF4130']];
-const n = list.filter(([x]) => off[x]).length;
-return {
-summary: n === 0 ? 'You eat everything. Easy to plan for.' : n === 1 ? 'We’ll leave 1 food out of your week.' : 'We’ll leave ' + n + ' foods out of your week.',
-foods: list.map(([x, c]) => {
-const sel = !!off[x];
-return {
-label: x, pressed: sel ? 'true' : 'false',
-style: 'display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 12px; border-radius: 24px; cursor: pointer; font-family: inherit; font-size: 17px; font-weight: 600; ' + (sel ? 'background: #FDE4E1; color: #A4231A; border: 2px solid #EF4130' : 'background: #FFFFFF; color: #0F4D3A; border: 2px solid #C9D6D0'),
-dot: 'width: 22px; height: 22px; border-radius: 11px; border: 2px solid ' + (sel ? '#A4231A' : '#0F4D3A') + '; background: ' + c + '; opacity: ' + (sel ? '0.45' : '1'),
-text: sel ? 'text-decoration: line-through; text-decoration-thickness: 2px' : '',
-toggle: () => this.setState({ off: { ...off, [x]: !sel } })
-};
-})
-};
-}
-};
-// ----- 5. Your week -----
-screens.Week = class extends DCLogic {
-constructor(props) { super(props); this.state = { day: 0, pick: {}, used: 0 }; }
-renderVals() {
-const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const plan = [
-[['Tom brown porridge', '10 min'], ['Kenkey and fish', 'Buy it, about GH¢20'], ['Jollof rice and boiled egg', 'Cook extra for tomorrow']],
-[['Bread and fried egg', '10 min'], ['Jollof rice', 'Leftover'], ['Red red with fried plantain', 'Cook extra for tomorrow']],
-[['Hausa koko and koose', 'Buy it, about GH¢10'], ['Red red', 'Leftover'], ['Boiled yam and egg stew', '35 min']],
-[['Gari soakings with groundnuts', 'No cooking'], ['Gari foto', '20 min'], ['Spaghetti jollof', 'Cook extra for tomorrow']],
-[['Tom brown porridge', '10 min'], ['Spaghetti jollof', 'Leftover'], ['Rice and palava sauce', 'Cook extra for tomorrow']],
-[['Bread and fried egg', '10 min'], ['Rice and palava sauce', 'Leftover'], ['Indomie stir-fry with veg', '15 min']],
-[['Bread and groundnut paste', 'No cooking'], ['Gari and beans', '55 min'], ['Rice and sardine stew', '35 min']]
-];
-const alts = [['Tea bread and Milo', '5 min'], ['Egg sauce and bread', '15 min'], ['Fried rice with egg', '40 min']];
-const slotNames = ['Morning', 'Afternoon', 'Evening'];
-const dotColors = ['#FFD23F', '#EF4130', '#0F4D3A'];
-const d = this.state.day, pick = this.state.pick, used = this.state.used;
-const left = Math.max(0, 3 - used);
-return {
-swapsLeft: left === 0 ? 'No free swaps left this week.' : left + (left === 1 ? ' free swap' : ' free swaps') + ' left this week.',
-tabs: days.map((label, i) => ({
-label, selected: i === d ? 'true' : 'false',
-style: 'height: 52px; border-radius: 26px; padding: 0; font-family: inherit; font-size: 15px; cursor: pointer; ' + (i === d ? 'background: #FFD23F; color: #0F4D3A; font-weight: 800; border: 2px solid #0F4D3A' : 'background: #F1F5F3; color: #3F6457; font-weight: 600; border: 2px solid transparent'),
-pick: () => this.setState({ day: i })
-})),
-slots: slotNames.map((slot, k) => {
-const key = d + '-' + k;
-const m = pick[key] ? alts[k] : plan[d][k];
-const special = m[1] === 'Leftover' || m[1] === 'Cook extra for tomorrow';
-const bought = m[1].indexOf('Buy it') === 0;
-return {
-slot, meal: m[0], note: m[1],
-dot: 'width: 18px; height: 18px; border-radius: 9px; border: 3px solid #0F4D3A; box-sizing: border-box; background: ' + dotColors[k],
-line: k === 2 ? 'display: none' : 'flex: 1; width: 3px; background: #E3EAE6; margin-top: 4px',
-tag: bought ? 'height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FDE4E1; font-size: 14px; font-weight: 700; color: #A3281A' : special ? 'height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FFF3C4; font-size: 14px; font-weight: 700; color: #6B4E00' : 'font-size: 15px; color: #3F6457',
-swap: () => { if (used >= 3 || pick[key]) return; this.setState({ pick: { ...pick, [key]: true }, used: used + 1 }); }
-};
-})
-};
-}
-};
-// ----- 6. Market list -----
-screens.Shopping = class extends DCLogic {
-constructor(props) { super(props); this.state = { got: {}, trip: 0 }; }
-renderVals() {
-const trips = [
-['Saturday', 'Dry food for the whole week, and fresh food until Tuesday.', [
-['Grains stall', '#FFD23F', [['4 cups of rice', 15], ['1 pack of spaghetti', 12], ['1 cup of gari', 4], ['2 cups of black-eyed beans', 14]]],
-['Vegetable stall', '#3E9B5F', [['6 tomatoes', 11], ['4 onions', 9], ['1 small heap of fresh pepper', 2], ['2 ripe plantains', 12]]],
-['Fish and eggs', '#EF4130', [['8 eggs', 13], ['1 small smoked fish', 14]]],
-['Oil and spice', '#B5487F', [['1 small bottle of vegetable oil', 11], ['1 small bottle of palm oil', 12], ['2 sachets of tomato paste', 11], ['6 seasoning cubes', 4]]]
-]],
-['Wednesday', 'Fresh food for Wednesday to Friday. Tomatoes and kontomire spoil fast without a fridge.', [
-['Vegetable stall', '#3E9B5F', [['5 tomatoes', 9], ['2 onions', 5], ['1 small heap of fresh pepper', 2], ['1 bundle of kontomire', 9], ['2 carrots', 9]]],
-['Fish and eggs', '#EF4130', [['4 eggs', 7]]]
-]]
-];
-const tr = this.state.trip || 0;
-const got = this.state.got;
-let total = 0, done = 0;
-const groups = trips[tr][2].map(([name, color, items], gi) => ({
-name,
-dot: 'width: 14px; height: 14px; border-radius: 7px; background: ' + color,
-total: items.reduce((a, b) => a + b[1], 0),
-items: items.map(([n, p], ii) => {
-const key = tr + '-' + gi + '-' + ii; const on = !!got[key]; total++; if (on) done++;
-return {
-name: n, price: p, checked: on ? 'true' : 'false',
-box: 'width: 28px; height: 28px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2.5px solid ' + (on ? '#0F4D3A' : '#C9D6D0') + '; background: ' + (on ? '#FFD23F' : '#FFFFFF'),
-tick: on ? '' : 'opacity: 0',
-label: 'flex: 1; font-size: 17px; ' + (on ? 'color: #8AA399; text-decoration: line-through' : 'font-weight: 500'),
-toggle: () => this.setState({ got: { ...got, [key]: !on } })
-};
-})
-}));
-return {
-trips: trips.map((t, i) => ({
-day: t[0], total: t[2].reduce((a, g) => a + g[2].reduce((x, y) => x + y[1], 0), 0),
-selected: i === tr ? 'true' : 'false',
-style: 'height: 52px; border-radius: 26px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-family: inherit; cursor: pointer; ' + (i === tr ? 'background: #0F4D3A; color: #FFFFFF' : 'background: transparent; color: #3F6457'),
-pick: () => this.setState({ trip: i })
-})),
-tripNote: trips[tr][1],
-groups,
-progress: done === total ? 'All in the bag' : done + ' of ' + total + ' in the bag',
-bar: 'height: 10px; border-radius: 5px; background: #3E9B5F; width: ' + Math.round(done / total * 100) + '%'
-};
-}
-};
-start(screens, 'Main');
-</script>
-</body>
+        <div
+          style="
+            margin-top: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+          "
+        >
+          <span style="font-size: 17px; font-weight: 700">Cooking for</span>
+          <div
+            style="
+              display: flex;
+              background: #f1f5f3;
+              border-radius: 24px;
+              padding: 4px;
+            "
+          >
+            <sc-for list="{{peopleOpts}}" as="p">
+              <button
+                type="button"
+                onClick="{{p.pick}}"
+                aria-pressed="{{p.pressed}}"
+                style="{{p.style}}"
+              >
+                {{p.label}}
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="margin-top: 22px">
+          <div style="font-size: 17px; font-weight: 700">Meals to plan</div>
+          <div
+            style="
+              margin-top: 10px;
+              display: grid;
+              grid-template-columns: repeat(3, minmax(0, 1fr));
+              gap: 8px;
+            "
+          >
+            <sc-for list="{{meals}}" as="m">
+              <button
+                type="button"
+                onClick="{{m.toggle}}"
+                aria-pressed="{{m.pressed}}"
+                style="{{m.style}}"
+              >
+                {{m.label}}
+              </button>
+            </sc-for>
+          </div>
+          <div style="margin-top: 8px; font-size: 14px; color: #3f6457">
+            {{mealsNote}}
+          </div>
+        </div>
+
+        <a
+          href="#Cooking"
+          style="
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            border-radius: 30px;
+            background: #0f4d3a;
+            color: #ffffff;
+            font-size: 19px;
+            font-weight: 700;
+            text-decoration: none;
+          "
+          >Next</a
+        >
+      </div>
+    </template>
+    <!-- ===== 3. How you cook ===== -->
+    <template id="screen-Cooking">
+      <div
+        style="
+          width: 390px;
+          height: 844px;
+          box-sizing: border-box;
+          background: #ffffff;
+          color: #0f4d3a;
+          font-family: &quot;Bricolage Grotesque&quot;, sans-serif;
+          display: flex;
+          flex-direction: column;
+          padding: 20px 24px 32px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <a
+            href="#Budget"
+            aria-label="Back"
+            style="
+              width: 44px;
+              height: 44px;
+              border-radius: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #f1f5f3;
+            "
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6"></path></svg
+          ></a>
+          <span style="font-size: 15px; font-weight: 600">Step 2 of 3</span>
+        </div>
+
+        <h1
+          style="
+            margin: 16px 0 0;
+            font-size: 30px;
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+          "
+        >
+          What do you cook with?
+        </h1>
+        <p
+          style="
+            margin: 10px 0 0;
+            font-size: 17px;
+            line-height: 1.4;
+            color: #3f6457;
+          "
+        >
+          Switch on everything you have in your room. We only plan meals you can
+          actually make.
+        </p>
+
+        <div style="margin-top: 26px; display: flex; flex-direction: column">
+          <sc-for list="{{tools}}" as="t">
+            <button
+              type="button"
+              role="switch"
+              aria-checked="{{t.pressed}}"
+              onClick="{{t.toggle}}"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                padding: 16px 0;
+                background: none;
+                border: none;
+                border-bottom: 1.5px solid #e3eae6;
+                font-family: inherit;
+                color: #0f4d3a;
+                text-align: left;
+                cursor: pointer;
+              "
+            >
+              <span style="{{t.iconBox}}"
+                ><svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="{{t.icon}}"></path></svg
+              ></span>
+              <span
+                style="flex: 1; display: flex; flex-direction: column; gap: 2px"
+              >
+                <span style="font-size: 19px; font-weight: 700"
+                  >{{t.label}}</span
+                >
+                <span style="font-size: 15px; color: #3f6457">{{t.note}}</span>
+              </span>
+              <span style="{{t.track}}"
+                ><span class="knob" style="{{t.knob}}"></span
+              ></span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div
+          style="
+            margin-top: 22px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+          "
+        >
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#0F4D3A"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            style="flex: none; margin-top: 1px"
+          >
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 8v5M12 16.5v.5"></path>
+          </svg>
+          <p
+            style="
+              margin: 0;
+              font-size: 15px;
+              line-height: 1.45;
+              color: #3f6457;
+            "
+          >
+            {{fridgeNote}}
+          </p>
+        </div>
+
+        <a
+          href="#Avoid"
+          style="
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            border-radius: 30px;
+            background: #0f4d3a;
+            color: #ffffff;
+            font-size: 19px;
+            font-weight: 700;
+            text-decoration: none;
+          "
+          >Next</a
+        >
+      </div>
+    </template>
+    <!-- ===== 4. Foods you avoid ===== -->
+    <template id="screen-Avoid">
+      <div
+        style="
+          width: 390px;
+          height: 844px;
+          box-sizing: border-box;
+          background: #ffffff;
+          color: #0f4d3a;
+          font-family: &quot;Bricolage Grotesque&quot;, sans-serif;
+          display: flex;
+          flex-direction: column;
+          padding: 20px 24px 32px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <a
+            href="#Cooking"
+            aria-label="Back"
+            style="
+              width: 44px;
+              height: 44px;
+              border-radius: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #f1f5f3;
+            "
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6"></path></svg
+          ></a>
+          <span style="font-size: 15px; font-weight: 600">Step 3 of 3</span>
+        </div>
+
+        <h1
+          style="
+            margin: 16px 0 0;
+            font-size: 30px;
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+          "
+        >
+          Anything you don't eat?
+        </h1>
+        <p
+          style="
+            margin: 10px 0 0;
+            font-size: 17px;
+            line-height: 1.4;
+            color: #3f6457;
+          "
+        >
+          Tap a food to take it off your plate. Skip this if you eat everything.
+        </p>
+
+        <div
+          style="margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px"
+        >
+          <sc-for list="{{foods}}" as="f">
+            <button
+              type="button"
+              class="chip"
+              onClick="{{f.toggle}}"
+              aria-pressed="{{f.pressed}}"
+              style="{{f.style}}"
+            >
+              <span style="{{f.dot}}"></span
+              ><span style="{{f.text}}">{{f.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <label
+          style="
+            margin-top: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 17px;
+            font-weight: 700;
+          "
+          >Something else?
+          <input
+            type="text"
+            placeholder="Type a food, like garden eggs"
+            style="
+              height: 54px;
+              box-sizing: border-box;
+              border-radius: 16px;
+              border: 2px solid #c9d6d0;
+              background: #ffffff;
+              padding: 0 16px;
+              font-family: inherit;
+              font-size: 17px;
+              font-weight: 400;
+              color: #0f4d3a;
+            "
+          />
+        </label>
+
+        <p style="margin: 18px 0 0; font-size: 16px; font-weight: 600">
+          {{summary}}
+        </p>
+
+        <a
+          href="#Week"
+          style="
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            border-radius: 30px;
+            background: #0f4d3a;
+            color: #ffffff;
+            font-size: 19px;
+            font-weight: 700;
+            text-decoration: none;
+          "
+          >Plan my week</a
+        >
+      </div>
+    </template>
+    <!-- ===== 5. Your week ===== -->
+    <template id="screen-Week">
+      <div
+        style="
+          width: 390px;
+          height: 844px;
+          box-sizing: border-box;
+          background: #ffffff;
+          color: #0f4d3a;
+          font-family: &quot;Bricolage Grotesque&quot;, sans-serif;
+          display: flex;
+          flex-direction: column;
+          padding-bottom: 28px;
+        "
+      >
+        <div
+          style="
+            background: #0f4d3a;
+            color: #ffffff;
+            padding: 20px 24px 24px;
+            border-radius: 0 0 36px 36px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+            "
+          >
+            <a
+              href="#Avoid"
+              aria-label="Back"
+              style="
+                width: 44px;
+                height: 44px;
+                border-radius: 22px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #ffffff;
+              "
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0F4D3A"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 18l-6-6 6-6"></path></svg
+            ></a>
+            <span style="font-size: 15px; font-weight: 600; color: #ffd23f"
+              >3 meals a day, 1 person</span
+            >
+          </div>
+          <h1
+            style="
+              margin: 16px 0 0;
+              font-size: 34px;
+              line-height: 1;
+              font-weight: 800;
+              letter-spacing: -0.03em;
+            "
+          >
+            Your week
+          </h1>
+          <p style="margin: 10px 0 0; font-size: 17px">
+            GH¢215 of your GH¢220
+            <span style="opacity: 0.75">(example prices)</span>
+          </p>
+          <div
+            style="
+              margin-top: 10px;
+              height: 10px;
+              border-radius: 5px;
+              background: rgba(255, 255, 255, 0.2);
+              display: flex;
+              overflow: hidden;
+            "
+          >
+            <div style="height: 10px; width: 84%; background: #ffd23f"></div>
+            <div style="height: 10px; width: 14%; background: #f7a08f"></div>
+          </div>
+          <p style="margin: 8px 0 0; font-size: 15px; display: flex; gap: 16px">
+            <span
+              ><span
+                style="
+                  display: inline-block;
+                  width: 10px;
+                  height: 10px;
+                  border-radius: 5px;
+                  background: #ffd23f;
+                  margin-right: 6px;
+                "
+              ></span
+              >GH¢185 at the market</span
+            ><span
+              ><span
+                style="
+                  display: inline-block;
+                  width: 10px;
+                  height: 10px;
+                  border-radius: 5px;
+                  background: #f7a08f;
+                  margin-right: 6px;
+                "
+              ></span
+              >GH¢30 from sellers</span
+            >
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Day of the week"
+          style="
+            padding: 16px 16px 4px;
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+          "
+        >
+          <sc-for list="{{tabs}}" as="t">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="{{t.selected}}"
+              onClick="{{t.pick}}"
+              style="{{t.style}}"
+            >
+              {{t.label}}
+            </button>
+          </sc-for>
+        </div>
+
+        <div
+          style="padding: 12px 24px 0; display: flex; flex-direction: column"
+        >
+          <sc-for list="{{slots}}" as="s">
+            <div style="display: flex; gap: 16px">
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  width: 18px;
+                  padding-top: 6px;
+                "
+              >
+                <span style="{{s.dot}}"></span>
+                <span style="{{s.line}}"></span>
+              </div>
+              <div style="flex: 1; padding-bottom: 20px; min-width: 0">
+                <div style="font-size: 15px; font-weight: 600; color: #3f6457">
+                  {{s.slot}}
+                </div>
+                <div
+                  style="
+                    margin-top: 2px;
+                    font-size: 21px;
+                    line-height: 1.15;
+                    font-weight: 800;
+                    letter-spacing: -0.01em;
+                  "
+                >
+                  {{s.meal}}
+                </div>
+                <div
+                  style="
+                    margin-top: 6px;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <span style="{{s.tag}}">{{s.note}}</span>
+                  <button
+                    type="button"
+                    onClick="{{s.swap}}"
+                    aria-label="Swap {{s.slot}}"
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 6px;
+                      height: 36px;
+                      padding: 0 12px;
+                      border-radius: 18px;
+                      border: 2px solid #c9d6d0;
+                      background: #ffffff;
+                      font-family: inherit;
+                      font-size: 15px;
+                      font-weight: 700;
+                      color: #0f4d3a;
+                      cursor: pointer;
+                    "
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg
+                    >Swap
+                  </button>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
+        <p style="margin: 0 24px; font-size: 15px; color: #3f6457">
+          {{swapsLeft}}
+        </p>
+
+        <a
+          href="#Shopping"
+          style="
+            margin: auto 24px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            border-radius: 30px;
+            background: #0f4d3a;
+            color: #ffffff;
+            font-size: 19px;
+            font-weight: 700;
+            text-decoration: none;
+          "
+          >See my market list</a
+        >
+      </div>
+    </template>
+    <!-- ===== 6. Market list ===== -->
+    <template id="screen-Shopping">
+      <div
+        style="
+          width: 390px;
+          height: 844px;
+          box-sizing: border-box;
+          background: #ffffff;
+          color: #0f4d3a;
+          font-family: &quot;Bricolage Grotesque&quot;, sans-serif;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        <div
+          style="
+            padding: 20px 24px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <a
+            href="#Week"
+            aria-label="Back"
+            style="
+              width: 44px;
+              height: 44px;
+              border-radius: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #f1f5f3;
+            "
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0F4D3A"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6"></path></svg
+          ></a>
+          <span style="font-size: 15px; font-weight: 600; color: #3f6457"
+            >Madina market</span
+          >
+        </div>
+        <div
+          style="
+            padding: 14px 24px 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+          "
+        >
+          <h1
+            style="
+              margin: 0;
+              font-size: 30px;
+              line-height: 1.05;
+              font-weight: 800;
+              letter-spacing: -0.02em;
+            "
+          >
+            Market list
+          </h1>
+          <div style="text-align: right; font-variant-numeric: tabular-nums">
+            <div style="font-size: 28px; font-weight: 800; line-height: 1">
+              GH¢185
+            </div>
+            <div style="font-size: 14px; color: #3f6457">example prices</div>
+          </div>
+        </div>
+        <div
+          role="tablist"
+          aria-label="Shopping trip"
+          style="
+            margin: 16px 24px 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 4px;
+            border-radius: 30px;
+            background: #f1f5f3;
+          "
+        >
+          <sc-for list="{{trips}}" as="t">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="{{t.selected}}"
+              onClick="{{t.pick}}"
+              style="{{t.style}}"
+            >
+              <span style="font-size: 16px; font-weight: 800">{{t.day}}</span
+              ><span style="font-size: 14px; font-variant-numeric: tabular-nums"
+                >GH¢{{t.total}}</span
+              >
+            </button>
+          </sc-for>
+        </div>
+        <p
+          style="
+            margin: 10px 24px 0;
+            font-size: 15px;
+            line-height: 1.35;
+            color: #3f6457;
+          "
+        >
+          {{tripNote}}
+        </p>
+        <div
+          style="
+            margin: 12px 24px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+          "
+        >
+          <div
+            style="
+              flex: 1;
+              height: 10px;
+              border-radius: 5px;
+              background: #f1f5f3;
+            "
+          >
+            <div style="{{bar}}"></div>
+          </div>
+          <span
+            style="
+              font-size: 15px;
+              font-weight: 700;
+              font-variant-numeric: tabular-nums;
+              white-space: nowrap;
+            "
+            >{{progress}}</span
+          >
+        </div>
+
+        <div style="flex: 1; overflow-y: auto; padding: 8px 24px 12px">
+          <sc-for list="{{groups}}" as="g">
+            <div style="margin-top: 16px">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="{{g.dot}}"></span>
+                <h2 style="margin: 0; font-size: 19px; font-weight: 800">
+                  {{g.name}}
+                </h2>
+                <span
+                  style="
+                    margin-left: auto;
+                    font-size: 15px;
+                    color: #3f6457;
+                    font-variant-numeric: tabular-nums;
+                  "
+                  >GH¢{{g.total}}</span
+                >
+              </div>
+              <sc-for list="{{g.items}}" as="it">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked="{{it.checked}}"
+                  onClick="{{it.toggle}}"
+                  style="
+                    width: 100%;
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 50px;
+                    padding: 0;
+                    border: 0;
+                    border-bottom: 1px solid #e3eae6;
+                    background: none;
+                    font-family: inherit;
+                    color: #0f4d3a;
+                    cursor: pointer;
+                    text-align: left;
+                  "
+                >
+                  <span class="box" style="{{it.box}}"
+                    ><svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#0F4D3A"
+                      stroke-width="3.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      style="{{it.tick}}"
+                    >
+                      <path d="M5 12l5 5 9-10"></path></svg
+                  ></span>
+                  <span style="{{it.label}}">{{it.name}}</span>
+                  <span
+                    style="
+                      font-size: 17px;
+                      font-weight: 700;
+                      font-variant-numeric: tabular-nums;
+                    "
+                    >¢{{it.price}}</span
+                  >
+                </button>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+
+        <div
+          style="
+            padding: 12px 24px 28px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #e3eae6;
+          "
+        >
+          <button
+            type="button"
+            style="
+              flex: 1;
+              height: 60px;
+              border-radius: 30px;
+              border: 2px solid #c9d6d0;
+              background: #ffffff;
+              font-family: inherit;
+              font-size: 17px;
+              font-weight: 700;
+              color: #0f4d3a;
+              cursor: pointer;
+            "
+          >
+            Save image
+          </button>
+          <button
+            type="button"
+            style="
+              flex: 1.4;
+              height: 60px;
+              border-radius: 30px;
+              border: 0;
+              background: #0f4d3a;
+              font-family: inherit;
+              font-size: 17px;
+              font-weight: 700;
+              color: #ffffff;
+              cursor: pointer;
+            "
+          >
+            Send on WhatsApp
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <script>
+      // Tiny template runtime so the screens run as plain HTML (prototype only).
+      class DCLogic {
+        constructor(props) {
+          this.props = props || {};
+          this.state = {};
+        }
+        setState(patch) {
+          Object.assign(
+            this.state,
+            typeof patch === "function" ? patch(this.state) : patch,
+          );
+          this._render && this._render();
+        }
+      }
+
+      function lookup(path, scope) {
+        return path
+          .trim()
+          .split(".")
+          .reduce((o, k) => (o == null ? undefined : o[k]), scope);
+      }
+
+      function fill(str, scope) {
+        const whole = str.match(/^\{\{([^}]+)\}\}$/);
+        if (whole) return lookup(whole[1], scope);
+        return str.replace(/\{\{([^}]+)\}\}/g, (_, p) => {
+          const v = lookup(p, scope);
+          return v == null ? "" : v;
+        });
+      }
+
+      function build(node, scope, out) {
+        if (node.nodeType === 3) {
+          out.appendChild(document.createTextNode(fill(node.data, scope)));
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        if (node.localName === "sc-for") {
+          const list = fill(node.getAttribute("list"), scope) || [];
+          const as = node.getAttribute("as");
+          list.forEach((item) =>
+            node.childNodes.forEach((c) =>
+              build(c, { ...scope, [as]: item }, out),
+            ),
+          );
+          return;
+        }
+        const el =
+          node.namespaceURI === "http://www.w3.org/2000/svg"
+            ? document.createElementNS(node.namespaceURI, node.localName)
+            : document.createElement(node.localName);
+        for (const a of node.attributes) {
+          if (/^on/i.test(a.name)) {
+            const fn = fill(a.value, scope);
+            if (typeof fn === "function")
+              el["on" + a.name.slice(2).toLowerCase()] = fn;
+            continue;
+          }
+          const v = fill(a.value, scope);
+          if (v === false || v == null) continue;
+          el.setAttribute(a.name, v === true ? "" : v);
+        }
+        node.childNodes.forEach((c) => build(c, scope, el));
+        out.appendChild(el);
+      }
+      // Patch the live DOM in place so CSS transitions still play.
+      function morph(a, b) {
+        if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) {
+          a.replaceWith(b);
+          return;
+        }
+        if (a.nodeType === 3) {
+          if (a.data !== b.data) a.data = b.data;
+          return;
+        }
+        for (const at of [...a.attributes])
+          if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+        for (const at of b.attributes)
+          if (a.getAttribute(at.name) !== at.value)
+            a.setAttribute(at.name, at.value);
+        a.onclick = b.onclick;
+        const ac = [...a.childNodes],
+          bc = [...b.childNodes];
+        bc.forEach((n, i) => (ac[i] ? morph(ac[i], n) : a.appendChild(n)));
+        ac.slice(bc.length).forEach((n) => n.remove());
+      }
+
+      function start(screens, first) {
+        const app = document.getElementById("app");
+        let current = null,
+          inst = null;
+
+        function show() {
+          const name = location.hash.slice(1) || first;
+          if (!screens[name]) return;
+          if (name !== current) {
+            current = name;
+            inst = new screens[name]({});
+            inst._render = render;
+            app.innerHTML = "";
+          }
+          render();
+          window.scrollTo(0, 0);
+        }
+
+        function render() {
+          const tpl = document.getElementById("screen-" + current).content;
+          const frag = document.createDocumentFragment();
+          const scope = inst.renderVals();
+          tpl.childNodes.forEach((c) => build(c, scope, frag));
+          if (!app.firstChild) app.appendChild(frag);
+          else
+            morph(
+              app.firstElementChild,
+              [...frag.childNodes].find((n) => n.nodeType === 1),
+            );
+        }
+        addEventListener("hashchange", show);
+        show();
+      }
+
+      const screens = {};
+      // ----- 1. Welcome -----
+      screens.Main = class extends DCLogic {
+        renderVals() {
+          return {};
+        }
+      };
+      // ----- 2. Budget -----
+      screens.Budget = class extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = {
+            budget: 150,
+            people: 1,
+            meals: {
+              Breakfast: true,
+              Lunch: true,
+              Dinner: true,
+            },
+          };
+        }
+        renderVals() {
+          const s = this.state,
+            b = s.budget;
+          const set = (v) =>
+            this.setState({
+              budget: Math.max(50, Math.min(400, v)),
+            });
+          const thresholds = [50, 80, 110, 140, 170, 210, 260, 320];
+          const vis = {};
+          thresholds.forEach((t, i) => {
+            vis["s" + i] =
+              b >= t
+                ? "opacity: 1; transform: none"
+                : "opacity: 0; transform: translateY(-50px)";
+          });
+          const segOn =
+            "min-width: 46px; height: 40px; border-radius: 20px; border: none; background: #0F4D3A; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer";
+          const segOff =
+            "min-width: 46px; height: 40px; border-radius: 20px; border: none; background: transparent; color: #0F4D3A; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer";
+          const count = Object.values(s.meals).filter(Boolean).length;
+          return {
+            ...vis,
+            budget: b,
+            bowlNote:
+              b < 100
+                ? "Tight, but we can make it work"
+                : b < 190
+                  ? "Enough for simple, filling meals"
+                  : "Room for chicken and fish too",
+            minus: () => set(b - 10),
+            plus: () => set(b + 10),
+            peopleOpts: [
+              ["Me", 1],
+              ["2", 2],
+              ["3", 3],
+              ["4+", 4],
+            ].map(([label, n]) => ({
+              label,
+              pressed: s.people === n ? "true" : "false",
+              style: s.people === n ? segOn : segOff,
+              pick: () =>
+                this.setState({
+                  people: n,
+                }),
+            })),
+            meals: ["Breakfast", "Lunch", "Dinner"].map((k) => {
+              const sel = !!s.meals[k];
+              return {
+                label: k,
+                pressed: sel ? "true" : "false",
+                style:
+                  "height: 48px; border-radius: 16px; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; " +
+                  (sel
+                    ? "background: #FFD23F; color: #0F4D3A; border: 2px solid #0F4D3A"
+                    : "background: #FFFFFF; color: #3F6457; border: 2px dashed #B9CBC3"),
+                toggle: () => {
+                  if (sel && count === 1) return;
+                  this.setState({
+                    meals: { ...s.meals, [k]: !sel },
+                  });
+                },
+              };
+            }),
+            mealsNote:
+              count === 3
+                ? "Lunch is usually last night’s leftovers, so it costs less."
+                : "Your budget only covers the meals you picked.",
+          };
+        }
+      };
+      // ----- 3. How you cook -----
+      screens.Cooking = class extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = {
+            on: {
+              gas: true,
+              cooker: false,
+              stove: false,
+              fridge: false,
+            },
+          };
+        }
+        renderVals() {
+          const on = this.state.on;
+          const defs = [
+            {
+              id: "gas",
+              label: "Gas burner",
+              note: "One or two rings",
+              icon: "M12 3c2 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-4 0-7zM4 21h16",
+            },
+            {
+              id: "cooker",
+              label: "Rice cooker",
+              note: "Good for one-pot meals",
+              icon: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-7zM7 10a5 5 0 0 1 10 0M12 5V3",
+            },
+            {
+              id: "stove",
+              label: "Electric stove",
+              note: "Hot plate or coil",
+              icon: "M4 6h16v13H4zM8 12.5a1.5 1.5 0 1 0 .01 0M16 12.5a1.5 1.5 0 1 0 .01 0M4 9h16",
+            },
+            {
+              id: "fridge",
+              label: "Fridge",
+              note: "Yours or a shared one",
+              icon: "M7 3h10v18H7zM7 10h10M10 6v2M10 13v3",
+            },
+          ];
+          return {
+            fridgeNote: on.fridge
+              ? "With a fridge, you can buy everything in one market trip."
+              : "No fridge? We split your market list into two trips, so tomatoes and greens are still fresh when you cook them.",
+            tools: defs.map((d) => {
+              const sel = !!on[d.id];
+              return {
+                label: d.label,
+                note: d.note,
+                icon: d.icon,
+                pressed: sel ? "true" : "false",
+                iconBox:
+                  "flex: none; width: 52px; height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; color: #0F4D3A; background: " +
+                  (sel ? "#FFD23F" : "#F1F5F3"),
+                track:
+                  "flex: none; width: 54px; height: 32px; border-radius: 16px; position: relative; background: " +
+                  (sel ? "#0F4D3A" : "#C9D6D0"),
+                knob:
+                  "position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 12px; background: #FFFFFF; transform: translateX(" +
+                  (sel ? "22px" : "0") +
+                  ")",
+                toggle: () =>
+                  this.setState({
+                    on: { ...on, [d.id]: !sel },
+                  }),
+              };
+            }),
+          };
+        }
+      };
+      // ----- 4. Foods you avoid -----
+      screens.Avoid = class extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = {
+            off: {
+              Pork: true,
+            },
+          };
+        }
+        renderVals() {
+          const off = this.state.off;
+          const list = [
+            ["Pork", "#F2A7A0"],
+            ["Beef and goat", "#9C3B2E"],
+            ["Chicken", "#F4D7A1"],
+            ["Fish", "#7FA7C2"],
+            ["Eggs", "#FFFFFF"],
+            ["Beans", "#C9A27A"],
+            ["Okro", "#3E9B5F"],
+            ["Kontomire", "#1F7A4A"],
+            ["Spicy pepper", "#EF4130"],
+          ];
+          const n = list.filter(([x]) => off[x]).length;
+          return {
+            summary:
+              n === 0
+                ? "You eat everything. Easy to plan for."
+                : n === 1
+                  ? "We’ll leave 1 food out of your week."
+                  : "We’ll leave " + n + " foods out of your week.",
+            foods: list.map(([x, c]) => {
+              const sel = !!off[x];
+              return {
+                label: x,
+                pressed: sel ? "true" : "false",
+                style:
+                  "display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 12px; border-radius: 24px; cursor: pointer; font-family: inherit; font-size: 17px; font-weight: 600; " +
+                  (sel
+                    ? "background: #FDE4E1; color: #A4231A; border: 2px solid #EF4130"
+                    : "background: #FFFFFF; color: #0F4D3A; border: 2px solid #C9D6D0"),
+                dot:
+                  "width: 22px; height: 22px; border-radius: 11px; border: 2px solid " +
+                  (sel ? "#A4231A" : "#0F4D3A") +
+                  "; background: " +
+                  c +
+                  "; opacity: " +
+                  (sel ? "0.45" : "1"),
+                text: sel
+                  ? "text-decoration: line-through; text-decoration-thickness: 2px"
+                  : "",
+                toggle: () =>
+                  this.setState({
+                    off: { ...off, [x]: !sel },
+                  }),
+              };
+            }),
+          };
+        }
+      };
+      // ----- 5. Your week -----
+      screens.Week = class extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = {
+            day: 0,
+            pick: {},
+            used: 0,
+          };
+        }
+        renderVals() {
+          const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+          const plan = [
+            [
+              ["Tom brown porridge", "10 min"],
+              ["Kenkey and fish", "Buy it, about GH¢20"],
+              ["Jollof rice and boiled egg", "Cook extra for tomorrow"],
+            ],
+            [
+              ["Bread and fried egg", "10 min"],
+              ["Jollof rice", "Leftover"],
+              ["Red red with fried plantain", "Cook extra for tomorrow"],
+            ],
+            [
+              ["Hausa koko and koose", "Buy it, about GH¢10"],
+              ["Red red", "Leftover"],
+              ["Boiled yam and egg stew", "35 min"],
+            ],
+            [
+              ["Gari soakings with groundnuts", "No cooking"],
+              ["Gari foto", "20 min"],
+              ["Spaghetti jollof", "Cook extra for tomorrow"],
+            ],
+            [
+              ["Tom brown porridge", "10 min"],
+              ["Spaghetti jollof", "Leftover"],
+              ["Rice and palava sauce", "Cook extra for tomorrow"],
+            ],
+            [
+              ["Bread and fried egg", "10 min"],
+              ["Rice and palava sauce", "Leftover"],
+              ["Indomie stir-fry with veg", "15 min"],
+            ],
+            [
+              ["Bread and groundnut paste", "No cooking"],
+              ["Gari and beans", "55 min"],
+              ["Rice and sardine stew", "35 min"],
+            ],
+          ];
+          const alts = [
+            ["Tea bread and Milo", "5 min"],
+            ["Egg sauce and bread", "15 min"],
+            ["Fried rice with egg", "40 min"],
+          ];
+          const slotNames = ["Morning", "Afternoon", "Evening"];
+          const dotColors = ["#FFD23F", "#EF4130", "#0F4D3A"];
+          const d = this.state.day,
+            pick = this.state.pick,
+            used = this.state.used;
+          const left = Math.max(0, 3 - used);
+          return {
+            swapsLeft:
+              left === 0
+                ? "No free swaps left this week."
+                : left +
+                  (left === 1 ? " free swap" : " free swaps") +
+                  " left this week.",
+            tabs: days.map((label, i) => ({
+              label,
+              selected: i === d ? "true" : "false",
+              style:
+                "height: 52px; border-radius: 26px; padding: 0; font-family: inherit; font-size: 15px; cursor: pointer; " +
+                (i === d
+                  ? "background: #FFD23F; color: #0F4D3A; font-weight: 800; border: 2px solid #0F4D3A"
+                  : "background: #F1F5F3; color: #3F6457; font-weight: 600; border: 2px solid transparent"),
+              pick: () =>
+                this.setState({
+                  day: i,
+                }),
+            })),
+            slots: slotNames.map((slot, k) => {
+              const key = d + "-" + k;
+              const m = pick[key] ? alts[k] : plan[d][k];
+              const special =
+                m[1] === "Leftover" || m[1] === "Cook extra for tomorrow";
+              const bought = m[1].indexOf("Buy it") === 0;
+              return {
+                slot,
+                meal: m[0],
+                note: m[1],
+                dot:
+                  "width: 18px; height: 18px; border-radius: 9px; border: 3px solid #0F4D3A; box-sizing: border-box; background: " +
+                  dotColors[k],
+                line:
+                  k === 2
+                    ? "display: none"
+                    : "flex: 1; width: 3px; background: #E3EAE6; margin-top: 4px",
+                tag: bought
+                  ? "height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FDE4E1; font-size: 14px; font-weight: 700; color: #A3281A"
+                  : special
+                    ? "height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 15px; background: #FFF3C4; font-size: 14px; font-weight: 700; color: #6B4E00"
+                    : "font-size: 15px; color: #3F6457",
+                swap: () => {
+                  if (used >= 3 || pick[key]) return;
+                  this.setState({
+                    pick: { ...pick, [key]: true },
+                    used: used + 1,
+                  });
+                },
+              };
+            }),
+          };
+        }
+      };
+      // ----- 6. Market list -----
+      screens.Shopping = class extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = {
+            got: {},
+            trip: 0,
+          };
+        }
+        renderVals() {
+          const trips = [
+            [
+              "Saturday",
+              "Dry food for the whole week, and fresh food until Tuesday.",
+              [
+                [
+                  "Grains stall",
+                  "#FFD23F",
+                  [
+                    ["4 cups of rice", 15],
+                    ["1 pack of spaghetti", 12],
+                    ["1 cup of gari", 4],
+                    ["2 cups of black-eyed beans", 14],
+                  ],
+                ],
+                [
+                  "Vegetable stall",
+                  "#3E9B5F",
+                  [
+                    ["6 tomatoes", 11],
+                    ["4 onions", 9],
+                    ["1 small heap of fresh pepper", 2],
+                    ["2 ripe plantains", 12],
+                  ],
+                ],
+                [
+                  "Fish and eggs",
+                  "#EF4130",
+                  [
+                    ["8 eggs", 13],
+                    ["1 small smoked fish", 14],
+                  ],
+                ],
+                [
+                  "Oil and spice",
+                  "#B5487F",
+                  [
+                    ["1 small bottle of vegetable oil", 11],
+                    ["1 small bottle of palm oil", 12],
+                    ["2 sachets of tomato paste", 11],
+                    ["6 seasoning cubes", 4],
+                  ],
+                ],
+              ],
+            ],
+            [
+              "Wednesday",
+              "Fresh food for Wednesday to Friday. Tomatoes and kontomire spoil fast without a fridge.",
+              [
+                [
+                  "Vegetable stall",
+                  "#3E9B5F",
+                  [
+                    ["5 tomatoes", 9],
+                    ["2 onions", 5],
+                    ["1 small heap of fresh pepper", 2],
+                    ["1 bundle of kontomire", 9],
+                    ["2 carrots", 9],
+                  ],
+                ],
+                ["Fish and eggs", "#EF4130", [["4 eggs", 7]]],
+              ],
+            ],
+          ];
+          const tr = this.state.trip || 0;
+          const got = this.state.got;
+          let total = 0,
+            done = 0;
+          const groups = trips[tr][2].map(([name, color, items], gi) => ({
+            name,
+            dot:
+              "width: 14px; height: 14px; border-radius: 7px; background: " +
+              color,
+            total: items.reduce((a, b) => a + b[1], 0),
+            items: items.map(([n, p], ii) => {
+              const key = tr + "-" + gi + "-" + ii;
+              const on = !!got[key];
+              total++;
+              if (on) done++;
+              return {
+                name: n,
+                price: p,
+                checked: on ? "true" : "false",
+                box:
+                  "width: 28px; height: 28px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2.5px solid " +
+                  (on ? "#0F4D3A" : "#C9D6D0") +
+                  "; background: " +
+                  (on ? "#FFD23F" : "#FFFFFF"),
+                tick: on ? "" : "opacity: 0",
+                label:
+                  "flex: 1; font-size: 17px; " +
+                  (on
+                    ? "color: #8AA399; text-decoration: line-through"
+                    : "font-weight: 500"),
+                toggle: () =>
+                  this.setState({
+                    got: { ...got, [key]: !on },
+                  }),
+              };
+            }),
+          }));
+          return {
+            trips: trips.map((t, i) => ({
+              day: t[0],
+              total: t[2].reduce(
+                (a, g) => a + g[2].reduce((x, y) => x + y[1], 0),
+                0,
+              ),
+              selected: i === tr ? "true" : "false",
+              style:
+                "height: 52px; border-radius: 26px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-family: inherit; cursor: pointer; " +
+                (i === tr
+                  ? "background: #0F4D3A; color: #FFFFFF"
+                  : "background: transparent; color: #3F6457"),
+              pick: () =>
+                this.setState({
+                  trip: i,
+                }),
+            })),
+            tripNote: trips[tr][1],
+            groups,
+            progress:
+              done === total
+                ? "All in the bag"
+                : done + " of " + total + " in the bag",
+            bar:
+              "height: 10px; border-radius: 5px; background: #3E9B5F; width: " +
+              Math.round((done / total) * 100) +
+              "%",
+          };
+        }
+      };
+      start(screens, "Main");
+    </script>
+  </body>
 </html>
