@@ -7,3 +7,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Major versions change how a package is set up (Tailwind 4 needs a new PostCSS plugin and
+    # config), so they break the build. Only minor and patch updates come as pull requests.
+    # Security alerts still appear for every version; a major upgrade is done by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
