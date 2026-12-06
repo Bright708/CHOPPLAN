@@ -8,7 +8,7 @@ import { roundUpTen } from '../plan/useMinBudget.js'
 import { useData } from '../data/useData.js'
 import { swapMeal, canSwap, DAY_NAMES } from '../plan/generatePlan.js'
 import { cedisUp, mealsText, peopleText } from '../format.js'
-import { go } from '../router.js'
+import { go, openFeedback } from '../router.js'
 
 const SLOTS = [
   { key: 'breakfast', label: 'Morning', dot: '#FFD23F', meal: 'breakfast' },
@@ -240,6 +240,7 @@ export default function Week() {
 
       <div className="mt-auto flex-none px-6 pt-4">
         <PrimaryButton onClick={() => go('market')}>See my market list</PrimaryButton>
+        <button type="button" onClick={openFeedback} className="mx-auto mt-1 block min-h-11 px-3 text-[14px] font-semibold text-green underline underline-offset-2">Questions or ideas? Message us</button>
       </div>
 
       {open && today.meals[open.slot] && (

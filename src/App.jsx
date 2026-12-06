@@ -8,8 +8,9 @@ import Cooking from './screens/Cooking.jsx'
 import Avoid from './screens/Avoid.jsx'
 import Week from './screens/Week.jsx'
 import Market from './screens/Market.jsx'
+import Feedback from './screens/Feedback.jsx'
 
-const VIEWS = { welcome: Welcome, budget: Budget, cooking: Cooking, avoid: Avoid, week: Week, market: Market }
+const VIEWS = { welcome: Welcome, budget: Budget, cooking: Cooking, avoid: Avoid, week: Week, market: Market, feedback: Feedback }
 
 export default function App() {
   const screen = useScreen()
