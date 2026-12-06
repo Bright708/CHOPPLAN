@@ -1,0 +1,9 @@
+# Weekly pull requests for npm package updates. Security alerts themselves are switched on in
+# the repo's settings: Settings -> Code security -> Dependabot alerts.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
