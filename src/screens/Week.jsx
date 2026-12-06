@@ -9,6 +9,7 @@ import { useData } from '../data/useData.js'
 import { swapMeal, canSwap, DAY_NAMES } from '../plan/generatePlan.js'
 import { cedisUp, mealsText, peopleText } from '../format.js'
 import { go, openFeedback } from '../router.js'
+import { track } from '../lib/track.js'
 
 const SLOTS = [
   { key: 'breakfast', label: 'Morning', dot: '#FFD23F', meal: 'breakfast' },
@@ -82,6 +83,7 @@ export default function Week() {
     setSwapError(null)
     try {
       updatePlan(swapMeal(plan, day, slot, inputs, data))
+      track('swap_used', { slot })
     } catch (e) {
       setSwapError(e.message)
     }

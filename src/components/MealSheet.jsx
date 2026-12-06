@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useData } from '../data/useData.js'
 import { amount, cedisUp, itemPrice } from '../format.js'
 import { DAY_NAMES } from '../plan/generatePlan.js'
+import { track } from '../lib/track.js'
 
 // Where a bought meal comes from. The sheet's steps say so for some ("Buy from a morning koko
 // seller."); otherwise a chop bar or food seller.
@@ -18,6 +19,10 @@ function whereToBuy(recipe, slot) {
 export default function MealSheet({ meal, buyToday = [], onClose }) {
   const { status, data } = useData()
   const closeRef = useRef(null)
+
+  useEffect(() => {
+    track('recipe_opened', { recipe_id: meal.recipeId })
+  }, [meal.recipeId])
 
   useEffect(() => {
     const opener = document.activeElement

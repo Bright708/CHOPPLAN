@@ -5,6 +5,7 @@ import { groupByStall, tripItems, itemKey, DAY_FULL } from '../plan/generatePlan
 import { cedisUp, itemPrice } from '../format.js'
 import { listImageFile, saveListImage, whatsAppUrl } from '../share.js'
 import Logo from '../components/Logo.jsx'
+import { track } from '../lib/track.js'
 
 export default function Market() {
   const plan = useStore((s) => s.plan)
@@ -29,6 +30,9 @@ export default function Market() {
   // phone straight away (phones only open the share sheet straight after a tap).
   const imageRef = useRef(null) // Promise<File>
   useEffect(() => {
+    track('market_list_opened', { trips: plan.trips.length })
+  }, []) // once per visit to the screen
+  useEffect(() => {
     imageRef.current = null
     const timer = setTimeout(() => {
       if (!exportRef.current) return
@@ -44,6 +48,7 @@ export default function Market() {
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
 
   async function save() {
+    track('list_saved_image')
     setSaving(true)
     setSaveError(null)
     try {
@@ -225,6 +230,7 @@ export default function Market() {
         </button>
         <a
           href={whatsAppUrl(plan)}
+          onClick={() => track('list_shared_whatsapp')}
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-btn flex-[1.4] items-center justify-center rounded-full bg-green text-[17px] font-bold text-white no-underline"

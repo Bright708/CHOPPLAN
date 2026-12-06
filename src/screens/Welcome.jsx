@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import Bowl from '../components/Bowl.jsx'
 import Logo from '../components/Logo.jsx'
 import { PrimaryButton } from '../components/ui.jsx'
 import { go, openFeedback } from '../router.js'
+import { optOut, optedOut } from '../lib/track.js'
 
 export default function Welcome() {
+  const [notCounted, setNotCounted] = useState(optedOut)
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="welcome-top flex flex-none flex-col rounded-b-[44px] bg-yellow px-6 pt-[26px]">
@@ -25,6 +28,23 @@ export default function Welcome() {
         <PrimaryButton className="mt-auto" onClick={() => go('budget')}>Plan my week</PrimaryButton>
         <p className="mt-3 text-center text-[14px] text-green-soft">Free, and no sign-up</p>
         <button type="button" onClick={openFeedback} className="mx-auto mt-1 min-h-11 px-3 text-[14px] font-semibold text-green underline underline-offset-2">Questions or ideas? Message us</button>
+        <p className="mt-2 text-center text-[13px] leading-[1.4] text-green-soft" aria-live="polite">
+          We count visits anonymously to improve ChopPlan. No names, no sign-up.{' '}
+          {notCounted ? (
+            'Your visits are not counted.'
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                optOut()
+                setNotCounted(true)
+              }}
+              className="font-semibold underline underline-offset-2"
+            >
+              Don&rsquo;t count my visits
+            </button>
+          )}
+        </p>
       </div>
     </div>
   )

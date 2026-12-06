@@ -3,6 +3,8 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { itemKey } from '../plan/generatePlan.js'
 import { newSeed } from '../plan/random.js'
 import { carryOverFrom, applyCarryOver } from '../plan/carryOver.js'
+import { trackPlan } from '../lib/planEvents.js'
+import { track } from '../lib/track.js'
 
 // default: the cheapest week in cash for the default answers (1 person, 3 meals, gas burner,
 // nothing avoided, nothing already in the room) across 300 seeds (GH¢219.03 on every one),
@@ -29,6 +31,7 @@ export const useStore = create(
       seed: null,
       day: 0,
       checked: {},
+      tickCounted: false, // item_ticked was sent for this list
       seenWeekTips: false, // the one-time "how your week works" card
       plansMade: 0,
       // The seed for the next plan. The Budget screen's "This week starts at about…" is worked out
@@ -74,7 +77,8 @@ export const useStore = create(
         }),
 
       // The tips card shows on the first plan only.
-      setPlan: (plan, seed) =>
+      setPlan: (plan, seed) => {
+        trackPlan(plan, get().carryOver)
         set((s) => ({
           plan,
           seed: seed ?? get().seed,
@@ -83,7 +87,9 @@ export const useStore = create(
           plansMade: s.plansMade + 1,
           seenWeekTips: s.seenWeekTips || s.plansMade >= 1,
           carryOver: carryOverFrom(plan),
-        })),
+          tickCounted: false,
+        }))
+      },
       updatePlan: (plan) =>
         set((s) => {
           // keep ticks only for items that are still on the same trip's list
@@ -93,7 +99,13 @@ export const useStore = create(
         }),
       setDay: (day) => set({ day }),
       // key: itemKey(item), so the same food on the Saturday and Wednesday trips ticks separately
-      toggleChecked: (key) => set((s) => ({ checked: { ...s.checked, [key]: !s.checked[key] } })),
+      toggleChecked: (key) =>
+        set((s) => {
+          const ticking = !s.checked[key]
+          // counted once per list: the first tick only
+          if (ticking && !s.tickCounted) track('item_ticked')
+          return { checked: { ...s.checked, [key]: ticking }, tickCounted: s.tickCounted || ticking }
+        }),
     }),
     {
       name: 'chopplan',
@@ -124,6 +136,7 @@ export const useStore = create(
         seed: s.seed,
         day: s.day,
         checked: s.checked,
+        tickCounted: s.tickCounted,
         seenWeekTips: s.seenWeekTips,
         plansMade: s.plansMade,
         planSeed: s.planSeed,
