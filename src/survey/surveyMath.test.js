@@ -2,92 +2,111 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parseCsv } from '../data/csv.js'
-import { csvToUnits, csvToPrices, fromDb, findDataProblems } from '../data/normalize.js'
-import {
-  pricePerBase, amountOfUnit, outlierCheck, lineProblem, reportRows, unitsFor, unitLabelFrom, plural,
-  withFallbackUnitRows, TOP_ITEMS, OUTLIER_FACTOR,
-} from './surveyMath.js'
+import { renderToString } from 'react-dom/server'
+import { createElement } from 'react'
+import { pricePerPiece, outlierCheck, lineProblem, reportRows, isHeapCard, unitFor, TOP_ITEMS, OUTLIER_FACTOR } from './surveyMath.js'
+import { loadSheetData } from '../plan/testData.js'
+import { PriceCard } from '../screens/PriceSurvey.jsx'
 
-const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data')
-const read = (f) => parseCsv(readFileSync(join(dataDir, f), 'utf8'))
-const priceRows = csvToPrices(read('madina_prices.csv'))
-const unitRows = withFallbackUnitRows(csvToUnits(read('price_units.csv')), priceRows)
-const { units } = fromDb({ recipes: [], ingredients: [], prices: [], units: unitRows })
-const tomatoes = units.filter((u) => u.ingredient === 'Fresh tomatoes')
-const unit = (label) => tomatoes.find((u) => u.label === label)
+const data = loadSheetData()
+const item = (name) => data.items.find((i) => i.name === name)
+const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261212000000_price_reports_v2.sql'), 'utf8')
 
 describe('price survey maths', () => {
-  it('"5 tomatoes for GH¢10" is GH¢10 / 400 g', () => {
-    const ppb = pricePerBase({ quantity: 5, price: 10, unit: unit('tomato'), units: tomatoes })
-    expect(ppb).toBeCloseTo(10 / (5 * 80), 10) // GH¢0.025 per g
+  it('a heap of 5 tomatoes for GH¢10 is GH¢2 a tomato; 6 eggs for GH¢10 is GH¢1.67 an egg', () => {
+    expect(pricePerPiece({ count: 5, total: 10 })).toBe(2)
+    expect(Math.round(pricePerPiece({ count: 6, total: 10 }) * 100) / 100).toBe(1.67)
+    expect(pricePerPiece({ count: 2, total: 8 })).toBe(4) // 2 cups of rice for GH¢8
+    expect(pricePerPiece({ count: 0, total: 8 })).toBeNull()
   })
 
-  it('"1 heap (6 tomatoes) for GH¢10" goes through the tomato weight', () => {
-    const heap = unit('small heap')
-    expect(heap.piecesOf).toBe('tomato')
-    expect(amountOfUnit(heap, tomatoes, 6)).toBe(6 * 80)
-    const ppb = pricePerBase({ quantity: 1, price: 10, unit: heap, units: tomatoes, pieces: 6 })
-    expect(ppb).toBeCloseTo(10 / 480, 10)
-    // 2 big heaps of 6 for GH¢20 is the same price per gram
-    expect(pricePerBase({ quantity: 2, price: 20, unit: unit('big heap'), units: tomatoes, pieces: 6 })).toBeCloseTo(ppb, 10)
-    // a heap without its count cannot be worked out
-    expect(pricePerBase({ quantity: 1, price: 10, unit: heap, units: tomatoes })).toBeNull()
+  it('the database works out the same price per piece', () => {
+    expect(sql).toMatch(/price_per_piece numeric generated always as \(total_ghs \/ count\) stored/)
   })
 
-  it('every top item has units, and every loose unit has a piece to count', () => {
-    for (const name of TOP_ITEMS) expect(units.filter((u) => u.ingredient === name).length, name).toBeGreaterThan(0)
-    expect(findDataProblems({ recipes: [], ingredients: [], prices: priceRows, units: unitRows }).filter((p) => p.kind === 'bad-unit')).toEqual([])
-    expect(unitsFor('Eggs', units, null).map((u) => [u.label, u.amount])).toEqual([['egg', 1], ['half crate', 15], ['crate', 30]])
+  it('heap items are the ones bought in a bigger unit than they are cooked in', () => {
+    const heaps = data.items.filter(isHeapCard).map((i) => i.name).sort()
+    expect(heaps).toEqual(['Carrots', 'Fresh pepper', 'Fresh tomatoes', 'Garden eggs', 'Green pepper', 'Okro', 'Onions'])
+    for (const name of TOP_ITEMS) expect(item(name), name).toBeTruthy()
   })
 
-  it('ingredients without their own units use the sheet\'s small unit, plus kg or litre', () => {
-    const milo = priceRows.find((p) => p.ingredient === 'Milo')
-    expect(unitsFor('Milo', [], milo).map((u) => [u.label, u.amount])).toEqual([['sachet', 20], ['kg', 1000]])
-    expect(unitLabelFrom('1 heap of 5 (about 250 g)')).toBe('heap of 5')
-    expect(unitLabelFrom('2 pieces (about 300 g)')).toBe('2 pieces')
+  it('switches between the one and many forms', () => {
+    expect(unitFor(1, 'cup of rice', 'cups of rice')).toBe('cup of rice')
+    expect(unitFor(2, 'cup of rice', 'cups of rice')).toBe('cups of rice')
+    expect(unitFor(0.5, 'cup of rice', 'cups of rice')).toBe('cups of rice')
+  })
+})
+
+describe('the cards read as one sentence', () => {
+  const card = (name, line = {}) =>
+    renderToString(createElement(PriceCard, { item: item(name), line: { count: '', total: '', ...line }, update: () => {}, cardRef: () => {} }))
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&#x27;|&rsquo;/g, '’')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  it('heaps ask about the smallest heap, with a hint', () => {
+    const text = card('Fresh tomatoes', { count: '5' })
+    expect(text).toContain('The smallest heap of tomatoes had')
+    expect(text).toContain('tomatoes and cost GH¢')
+    expect(text).toContain('If she sells different heaps, tell us about the smallest one.')
+    expect(card('Fresh tomatoes', { count: '1' })).toContain('tomato and cost')
   })
 
-  it('plurals read right in the sentence', () => {
-    expect(['tomato', 'small heap', 'half crate', 'kg', 'olonka', 'heap of 5', 'litre', 'egg', '2 pieces'].map(plural)).toEqual(
-      ['tomatoes', 'small heaps', 'half crates', 'kg', 'olonkas', 'heaps of 5', 'litres', 'eggs', '2 pieces'])
+  it('everything else: "I got [2] cups of rice for GH¢[8]"', () => {
+    expect(card('Rice', { count: '2' })).toContain('I got cups of rice for GH¢')
+    expect(card('Rice', { count: '1' })).toContain('I got cup of rice for GH¢')
+    expect(card('Eggs', { count: '6' })).toContain('I got eggs for GH¢')
+    expect(card('Eggs')).not.toContain('different heaps')
+  })
+
+  it('uses number pads and has no unit picker', () => {
+    const html = renderToString(createElement(PriceCard, { item: item('Rice'), line: { count: '', total: '' }, update: () => {}, cardRef: () => {} }))
+    expect(html.match(/inputMode="decimal"/g)).toHaveLength(2)
+    expect(html).not.toMatch(/<select/)
   })
 })
 
 describe('outlier check', () => {
-  const median = 0.025 // GH¢ per g
+  const unitPrice = 2 // others paid GH¢2 a tomato
   it('asks when more than 3 times, or less than a third of, what others paid', () => {
     expect(OUTLIER_FACTOR).toBe(3)
-    expect(outlierCheck(median * 3, median, 400)).toBeNull() // exactly 3x is fine
-    expect(outlierCheck(median * 3.01, median, 400)).toMatchObject({ direction: 'more' })
-    expect(outlierCheck(median / 3, median, 400)).toBeNull()
-    expect(outlierCheck(median / 3.01, median, 400)).toMatchObject({ direction: 'less' })
-    expect(outlierCheck(median * 2, median, 400)).toBeNull()
+    expect(outlierCheck(6, unitPrice, 5)).toBeNull() // exactly 3 times is fine
+    expect(outlierCheck(6.01, unitPrice, 5)).toMatchObject({ direction: 'more' })
+    expect(outlierCheck(2 / 3, unitPrice, 5)).toBeNull()
+    expect(outlierCheck(0.66, unitPrice, 5)).toMatchObject({ direction: 'less' })
+    expect(outlierCheck(4, unitPrice, 5)).toBeNull()
   })
-  it('says what others would have paid for the same amount', () => {
-    expect(outlierCheck(0.1, median, 400).expected).toBeCloseTo(10, 6) // 400 g at GH¢0.025
+  it('says what others paid for the same count', () => {
+    // "Others paid about GH¢10 for that. Is GH¢40 right?" for a heap of 5 at GH¢40
+    expect(outlierCheck(pricePerPiece({ count: 5, total: 40 }), unitPrice, 5).expected).toBe(10)
   })
   it('does not ask when there is nothing to compare with', () => {
-    expect(outlierCheck(0.1, null, 400)).toBeNull()
+    expect(outlierCheck(8, null, 5)).toBeNull()
   })
 })
 
 describe('hard limits', () => {
-  const tomato = unit('tomato')
-  it('refuses a price of 0 or over GH¢500 for one line', () => {
-    expect(lineProblem({ quantity: 5, price: 0, unit: tomato })).toBeTruthy()
-    expect(lineProblem({ quantity: 5, price: 500.01, unit: tomato })).toBeTruthy()
-    expect(lineProblem({ quantity: 5, price: 500, unit: tomato })).toBeNull()
-    expect(lineProblem({ quantity: 0, price: 10, unit: tomato })).toBeTruthy()
-    expect(lineProblem({ quantity: 101, price: 10, unit: tomato })).toBeTruthy()
-    expect(lineProblem({ quantity: 1, price: 10, unit: unit('small heap') })).toMatch(/tomatoes/)
-    expect(lineProblem({ quantity: 1, price: 10, unit: unit('small heap'), pieces: 201 })).toBeTruthy()
+  it('refuses a count of 0 or over 100, and a total of 0 or over GH¢500', () => {
+    expect(lineProblem({ count: 0, total: 10 })).toBeTruthy()
+    expect(lineProblem({ count: 101, total: 10 })).toBeTruthy()
+    expect(lineProblem({ count: 100, total: 10 })).toBeNull()
+    expect(lineProblem({ count: 5, total: 0 })).toBeTruthy()
+    expect(lineProblem({ count: 5, total: 500.01 })).toBeTruthy()
+    expect(lineProblem({ count: 5, total: 500 })).toBeNull()
+    expect(lineProblem({ count: null, total: 10, heap: true })).toMatch(/heap/)
+    expect(lineProblem({ count: 5, total: null })).toBeTruthy()
+  })
+  it('the database refuses the same', () => {
+    expect(sql).toMatch(/check \(count > 0 and count <= 100\)/)
+    expect(sql).toMatch(/check \(total_ghs > 0 and total_ghs <= 500\)/)
+    expect(sql).toMatch(/>= 40 then/)
   })
 })
 
 describe('what is stored', () => {
-  const line = (over = {}) => ({ ingredient: 'Fresh tomatoes', unit: unit('tomato'), quantity: 5, pieces: null, price: 10, ppb: 0.025, flagged: false, ...over })
-  const allowedKeys = ['device_id', 'market_id', 'market_other', 'bought_when', 'ingredient', 'unit_label', 'quantity', 'pieces_in_unit', 'price_ghs', 'price_per_base', 'flagged']
+  const allowedKeys = ['device_id', 'market_id', 'market_other', 'bought_when', 'ingredient', 'is_heap', 'count', 'total_ghs', 'flagged']
+  const line = (over = {}) => ({ ingredient: 'Fresh tomatoes', heap: true, count: 5, total: 10, flagged: false, ...over })
 
   it('nothing the student types is stored, apart from the "Other" market name', () => {
     const typed = 'Ama Mensah 0244123456'
@@ -96,22 +115,25 @@ describe('what is stored', () => {
       market: 'night_market',
       otherName: typed, // typed, then switched back to the night market
       when: 'today',
-      lines: [line({ note: typed, name: typed }), line({ ingredient: 'Rice', unit: { label: 'cup', amount: 250 }, quantity: '2', price: '7.4', ppb: 7.4 / 500 })],
+      lines: [line({ note: typed, name: typed }), line({ ingredient: 'Rice', heap: false, count: '2', total: '8' })],
     })
     expect(JSON.stringify(rows)).not.toContain('Ama')
     for (const r of rows) expect(Object.keys(r).sort()).toEqual([...allowedKeys].sort())
-    expect(rows[1]).toMatchObject({ quantity: 2, price_ghs: 7.4, unit_label: 'cup', market_other: null, pieces_in_unit: null })
+    expect(rows[1]).toMatchObject({ ingredient: 'Rice', is_heap: false, count: 2, total_ghs: 8, market_id: 'night_market', market_other: null })
+    // and these are exactly the columns the public may write
+    expect(sql).toContain(`grant insert (${allowedKeys.join(', ')})`)
   })
 
-  it('an "Other" market keeps its name, cut to 40 characters', () => {
+  it('an "Other" market has no market id, and keeps its name cut to 40 characters', () => {
     const [r] = reportRows({ deviceId: null, market: 'other', otherName: '  Okponglo junction, by the big mango tree near the gate  ', when: 'this_week', lines: [line()] })
-    expect(r.market_other).toBe('Okponglo junction, by the big mango tree'.slice(0, 40))
+    expect(r.market_id).toBeNull()
+    expect(r.market_other).toBe('Okponglo junction, by the big mango tree')
     expect(r.market_other.length).toBeLessThanOrEqual(40)
     expect(r.device_id).toBeNull()
   })
 
-  it('a heap keeps how many pieces were in it; a confirmed outlier is flagged', () => {
-    const [r] = reportRows({ deviceId: null, market: 'madina', when: 'today', lines: [line({ unit: unit('big heap'), quantity: 1, pieces: 8, flagged: true })] })
-    expect(r).toMatchObject({ unit_label: 'big heap', pieces_in_unit: 8, flagged: true })
+  it('a heap keeps its piece count; a confirmed outlier is flagged', () => {
+    const [r] = reportRows({ deviceId: null, market: 'madina', when: 'today', lines: [line({ count: 6, total: 10, flagged: true })] })
+    expect(r).toMatchObject({ is_heap: true, count: 6, total_ghs: 10, flagged: true })
   })
 })

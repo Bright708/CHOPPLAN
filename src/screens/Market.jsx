@@ -84,7 +84,7 @@ export default function Market() {
         <h1 className="text-[30px] font-extrabold leading-[1.05] tracking-heading">Market list</h1>
         <div className="text-right tabular-nums">
           <div className="text-[28px] font-extrabold leading-none">GH¢{cedisUp(plan.marketTotal)}</div>
-          {plan.usedFallbackPrices && <div className="text-[14px] text-green-soft">example prices</div>}
+          {plan.usedFallbackPrices && <div className="text-[14px] text-green-soft">(some prices are estimates)</div>}
         </div>
       </div>
 
@@ -168,6 +168,9 @@ export default function Market() {
                   </span>
                   <span className="flex-1 py-1">
                     <span className={`block text-[17px] leading-[1.3] ${on ? 'text-done line-through' : 'font-medium'}`}>{it.words}</span>
+                    {it.spare > 0 && (
+                      <span className="block text-[14px] leading-[1.3] text-green-soft">About {it.spare} left over</span>
+                    )}
                     {it.lastsWeeks && (
                       <span className="block text-[14px] leading-[1.3] text-green-soft">Lasts about {it.lastsWeeks} weeks</span>
                     )}
@@ -207,7 +210,7 @@ export default function Market() {
           <p className="mt-5 text-[14px] leading-[1.4] text-green-soft">
             Some prices are estimates.{' '}
             <a href="#/prices" onClick={(e) => { e.preventDefault(); openPrices() }} className="font-semibold text-green underline underline-offset-2">
-              Help us fix them
+              Help fix them
             </a>
           </p>
         ) : plan.allStudentPrices ? (
@@ -299,7 +302,7 @@ function ExportCard({ ref, plan }) {
           <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.05, whiteSpace: 'nowrap' }}>Market list</div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1, whiteSpace: 'nowrap' }}>GH¢{cedisUp(plan.marketTotal)}</div>
-            {plan.usedFallbackPrices && <div style={{ fontSize: 13, color: '#3F6457' }}>example prices</div>}
+            {plan.usedFallbackPrices && <div style={{ fontSize: 13, color: '#3F6457' }}>(some prices are estimates)</div>}
           </div>
         </div>
         {plan.trips.map((t) => (

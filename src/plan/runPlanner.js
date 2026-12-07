@@ -12,7 +12,7 @@ const MAX_REMEMBERED = 20
 function keyOf(inputs, data, seed) {
   const { budget, ...answers } = inputs
   void budget // the cheapest week does not depend on the budget
-  const dataKey = `${data.recipes.length}:${data.ingredients.length}:${JSON.stringify(data.prices).length}:${JSON.stringify(data.markets ?? null)}`
+  const dataKey = `${data.recipes.length}:${data.ingredients.length}:${JSON.stringify(data.items ?? null).length}:${JSON.stringify(data.prices).length}:${JSON.stringify(data.markets ?? null)}`
   return JSON.stringify([answers, seed, dataKey])
 }
 

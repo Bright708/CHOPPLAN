@@ -8,12 +8,13 @@ import { DEFAULT_MARKET } from '../data/markets.js'
 import { track } from '../lib/track.js'
 
 // default: the cheapest week in cash for the default answers (night market, 1 person, 3 meals,
-// gas burner, no fridge, nothing avoided, nothing already in the room): GH¢223.77 with the
-// night market's three trips, rounded up to 10, so nobody starts on an over-budget week.
+// gas burner, no fridge, nothing avoided, nothing already in the room): up to GH¢265.58 with the
+// night market's three trips and the heap prices Bright checked there, rounded up to 10, so
+// nobody starts on an over-budget week.
 // Re-check it when prices change (defaultCase.test.js fails if it is wrong).
-export const BUDGET = { min: 30, max: 600, step: 10, default: 230 }
+export const BUDGET = { min: 30, max: 600, step: 10, default: 270 }
 
-const OLD_DEFAULTS = [150, 210, 220]
+const OLD_DEFAULTS = [150, 210, 220, 230]
 
 export const defaultInputs = {
   market: DEFAULT_MARKET, // "Where do you shop?"
@@ -113,16 +114,17 @@ export const useStore = create(
     }),
     {
       name: 'chopplan',
-      version: 5,
+      version: 6,
       // Before 4: keep the student's answers, drop the old plan (version 3 plans checked the
       // budget against a weekly share of oil and sugar instead of cash; older ones had no trips
       // or bought meals).
       // 5: markets. Everyone starts on the night market, where most students shop. The last plan
       // is kept: it was made with Madina prices, and says so.
-      // Either way, a budget still on an old default (150, 210, 220) moves to today's default.
+      // Either way, a budget still on an old default (150, 210, 220, 230) moves to today's default.
       migrate: (state, version) => {
         let s = state
-        if (version < 4) {
+        // 6: selling units. Plans before it were priced by the kg: drop the plan, keep the answers.
+        if (version < 6) {
           s = { ...s, plan: null, seed: null, day: 0, checked: {}, plansMade: s.plansMade ?? (s.plan ? 1 : 0) }
         }
         const budget = s.inputs?.budget

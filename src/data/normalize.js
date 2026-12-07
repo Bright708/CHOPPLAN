@@ -1,8 +1,13 @@
 // Two steps, so the seed script, Supabase reads and the dev fallback all agree:
 //   sheet CSV rows  --csvTo*-->  database rows (snake_case, same as the SQL tables)
 //   database rows   --fromDb-->  the app's data model (camelCase) used by generatePlan
+//
+// Amounts are counted the way students buy and cook: tomatoes, heaps, cups, eggs. Every
+// ingredient has a cooking unit (recipes: "a tomato") and a buying unit (market list and
+// prices: "a heap of tomatoes"); per_buy_unit is how many cooking units one buying unit holds.
 
-import { marketsFromDb } from './markets.js'
+import { marketsFromDb, REFERENCE_MARKET } from './markets.js'
+import { stallOf, DEFAULT_STALL } from './stalls.js'
 
 const list = (s) =>
   (s || '')
@@ -15,6 +20,8 @@ const num = (s) => {
   const n = Number(String(s).replace(/[^0-9.\-]/g, ''))
   return Number.isFinite(n) ? n : null
 }
+
+const text = (s) => (s ?? '').trim()
 
 const MEALS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' }
 
@@ -36,60 +43,69 @@ export function csvToRecipes(rows) {
   }))
 }
 
-// ingredients.csv -> recipe_ingredients table. Ignores the cost column.
+// market_prices.csv -> ingredients table. The stall comes from src/data/stalls.js.
+export function csvToCatalog(rows) {
+  return rows.map((r) => ({
+    name: text(r['Ingredient']),
+    cook_one: text(r['Cook with (one)']),
+    cook_many: text(r['Cook with (many)']),
+    buy_one: text(r['Buy as (one)']),
+    buy_many: text(r['Buy as (many)']),
+    per_buy_unit: num(r['How many in one']) ?? 1,
+    keeps_days: num(r['Keeps without a fridge (days)']),
+    stall: stallOf[text(r['Ingredient'])] ?? DEFAULT_STALL,
+  }))
+}
+
+// ingredients.csv -> recipe_ingredients table. Only "Amount per serving" is used, in the
+// ingredient's cooking unit. `unit` ("Unit (to cook with)") is only for the data checks and is
+// not uploaded. The "Old" columns and the cost column are ignored.
 export function csvToIngredients(rows) {
   return rows.map((r) => ({
-    recipe_id: r['Recipe ID'],
-    ingredient: r['Ingredient'],
-    qty_per_serving: num(r['Qty per serving']),
-    unit: r['Unit'],
+    recipe_id: text(r['Recipe ID']),
+    ingredient: text(r['Ingredient']),
+    amount: num(r['Amount per serving']),
+    unit: text(r['Unit (to cook with)']),
   }))
 }
 
-// madina_prices.csv -> prices table (market_id madina). A blank price stays null: the seed
-// script lists it and the planner skips recipes that need it.
-export function csvToPrices(rows) {
+// One market's column of market_prices.csv -> prices rows. A blank cell stays a row with no
+// price, status 'missing': the planner then uses the Madina price, marked as an estimate.
+export const SHEET_COLUMNS = { madina: 'Madina (GH¢ for one)', night_market: 'Night market (GH¢ for one)' }
+export function csvToPrices(rows, marketId = REFERENCE_MARKET) {
+  const column = SHEET_COLUMNS[marketId]
+  return rows.map((r) => {
+    const price = column ? num(r[column]) : null
+    return {
+      ingredient: text(r['Ingredient']),
+      market_id: marketId,
+      price_per_buy_unit: price,
+      per_buy_unit: null, // the ingredient's own
+      status: price === null ? 'missing' : 'estimate',
+      source: price === null ? null : text(r['Where the price comes from']) || null,
+      checked_on: null,
+    }
+  })
+}
+
+// checked_prices.csv -> prices rows: prices Bright checked at the market. Never overwritten by
+// the nightly student prices.
+export const CHECKED_STATUS = 'checked by Bright'
+export function csvToCheckedPrices(rows) {
   return rows.map((r) => ({
-    ingredient: r['Ingredient'],
-    market_id: 'madina',
-    base_unit: r['Base unit'],
-    amount_per_price: num(r['Amount per price']),
-    price: num(r['Price (GH¢)']),
-    sold_as: r['Usually sold as'],
-    date_checked: r['Date checked'] || null,
-    source: [r['Checked by'], r['Source / pricing note']].filter(Boolean).join(' | ') || null,
-    price_status: r['Price status'] || null,
-    small_unit: r['Students buy it as'] || null,
-    small_unit_amount: num(r['Amount in that unit']),
-    small_unit_price: num(r['Price per unit (GH¢)']),
-    keeps_days: num(r['Keeps without a fridge (days)']),
+    ingredient: text(r['Ingredient']),
+    market_id: text(r['Market']),
+    price_per_buy_unit: num(r['GH¢ for one']),
+    per_buy_unit: num(r['How many in one']),
+    status: CHECKED_STATUS,
+    source: 'Checked by Bright',
+    checked_on: text(r['Checked on']) || null,
   }))
 }
 
-// price_units.csv -> price_units table: the ways each ingredient is sold, for the price survey.
-// A loose unit (a heap, an olonka) has no fixed amount: the survey asks how many "Pieces of" are
-// in it, and its amount is that count times the piece's amount.
-export function csvToUnits(rows) {
-  return rows.map((r) => ({
-    ingredient: r['Ingredient'],
-    unit_label: r['Unit label'],
-    amount_in_base_unit: num(r['Amount in base unit']),
-    pieces_of: r['Pieces of'] || null,
-    sort: num(r['Sort']) ?? 0,
-  }))
-}
-
-// The starting rows for another market: copies of the Madina rows, marked as estimates. The
-// seed only inserts them where that market has no row yet, so student prices are never
-// overwritten. No markup is guessed.
-export const COPIED_STATUS = 'estimate (copied from Madina)'
-export function copyPricesTo(rows, marketId) {
-  return rows.map((p) => ({ ...p, market_id: marketId, price_status: COPIED_STATUS, date_checked: null, source: 'Copied from Madina' }))
-}
-
-// A price is real once someone checked it ("Checked at Madina", "checked by Bright") or
-// students reported it ("students (5 reports)", written by the nightly job). Benchmarks,
-// estimates, conversions and copies are estimates, and any plan that uses one says so.
+// A price is real once someone checked it ("checked by Bright") or students reported it
+// ('students', written by the nightly job). Estimates are estimates, and any plan that uses one
+// says so.
 export function isCheckedPrice(status) {
   return /^(checked|students)\b/i.test((status || '').trim())
 }
@@ -97,18 +113,17 @@ export function isStudentPrice(status) {
   return /^students\b/i.test((status || '').trim())
 }
 
+const nullableNumber = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
+
+// A heap: sold in a bigger unit than it is cooked in ("heap of tomatoes", cooked by the tomato).
+export const isHeapItem = (item) => !!item && item.buyOne !== item.cookOne
+
 // Database rows -> the model generatePlan uses.
-export function fromDb({ recipes, ingredients, prices, markets, units }) {
+//   recipes, ingredients (recipe_ingredients: recipeId, ingredient, amount), items (the
+//   ingredients table), prices (per market), markets
+export function fromDb({ recipes, recipeIngredients, ingredients, prices, markets }) {
   return {
     markets: marketsFromDb(markets),
-    // The price survey's ways of buying each ingredient (price_units).
-    units: (units || []).map((u) => ({
-      ingredient: u.ingredient,
-      label: u.unit_label,
-      amount: nullableNumber(u.amount_in_base_unit),
-      piecesOf: u.pieces_of || null,
-      sort: Number(u.sort) || 0,
-    })),
     recipes: recipes.map((r) => ({
       id: r.id,
       name: r.name,
@@ -123,88 +138,75 @@ export function fromDb({ recipes, ingredients, prices, markets, units }) {
       // A bought meal never makes leftovers, whatever the sheet says.
       makesLeftovers: !!r.makes_leftovers && r.get_it !== 'buy',
     })),
-    ingredients: ingredients.map((i) => ({
+    ingredients: recipeIngredients.map((i) => ({
       recipeId: i.recipe_id,
       ingredient: i.ingredient,
-      qtyPerServing: Number(i.qty_per_serving),
-      unit: i.unit,
+      amount: Number(i.amount),
+    })),
+    items: ingredients.map((i) => ({
+      name: i.name,
+      cookOne: i.cook_one,
+      cookMany: i.cook_many,
+      buyOne: i.buy_one,
+      buyMany: i.buy_many,
+      perBuyUnit: Number(i.per_buy_unit) > 0 ? Number(i.per_buy_unit) : 1,
+      keepsDays: nullableNumber(i.keeps_days),
+      stall: i.stall || stallOf[i.name] || DEFAULT_STALL,
     })),
     prices: prices.map((p) => ({
       ingredient: p.ingredient,
-      marketId: p.market_id || 'madina',
-      baseUnit: p.base_unit,
-      amountPerPrice: Number(p.amount_per_price),
-      price: nullableNumber(p.price),
-      soldAs: p.sold_as,
-      dateChecked: p.date_checked,
-      source: p.source,
-      priceStatus: p.price_status ?? null,
-      smallUnit: p.small_unit ?? null,
-      smallUnitAmount: nullableNumber(p.small_unit_amount),
-      smallUnitPrice: nullableNumber(p.small_unit_price),
-      keepsDays: nullableNumber(p.keeps_days),
+      marketId: p.market_id || REFERENCE_MARKET,
+      pricePerBuyUnit: nullableNumber(p.price_per_buy_unit),
+      perBuyUnit: Number(p.per_buy_unit) > 0 ? Number(p.per_buy_unit) : null,
+      status: p.status ?? null,
+      source: p.source ?? null,
+      checkedOn: p.checked_on ?? null,
     })),
   }
 }
 
-const nullableNumber = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
-
 // Problems that would make plans wrong. The seed script refuses to upload if any exist.
-export function findDataProblems({ recipes, ingredients, prices, units = [] }) {
+//   recipeIngredients: csvToIngredients rows; ingredients: csvToCatalog rows; prices: price rows
+export function findDataProblems({ recipes, recipeIngredients, ingredients, prices }) {
   const problems = []
-  const known = new Set(prices.map((p) => p.ingredient))
-  const badUnits = units
-    .filter((u) => {
-      if (!known.has(u.ingredient) || !u.unit_label) return true
-      if (u.pieces_of) return !units.some((p) => p.ingredient === u.ingredient && p.unit_label === u.pieces_of && p.amount_in_base_unit > 0)
-      return !(u.amount_in_base_unit > 0)
-    })
-    .map((u) => `${u.ingredient}: ${u.unit_label}`)
-  if (badUnits.length) problems.push({ kind: 'bad-unit', items: badUnits })
-  const priceBy = new Map(prices.map((p) => [p.ingredient, p]))
+  const add = (kind, items) => items.length && problems.push({ kind, items: [...new Set(items)] })
+  const catalog = new Map(ingredients.map((i) => [i.name, i]))
   const recipeIds = new Set(recipes.map((r) => r.id))
 
-  const missing = [...new Set(ingredients.filter((i) => !priceBy.has(i.ingredient)).map((i) => i.ingredient))]
-  if (missing.length) problems.push({ kind: 'missing-price-row', items: missing })
-
-  const unitMismatch = ingredients
-    .filter((i) => priceBy.has(i.ingredient) && priceBy.get(i.ingredient).base_unit !== i.unit)
-    .map((i) => `${i.recipe_id} ${i.ingredient}: recipe uses "${i.unit}", price row uses "${priceBy.get(i.ingredient).base_unit}"`)
-  if (unitMismatch.length) problems.push({ kind: 'unit-mismatch', items: unitMismatch })
-
-  const orphans = [...new Set(ingredients.filter((i) => !recipeIds.has(i.recipe_id)).map((i) => i.recipe_id))]
-  if (orphans.length) problems.push({ kind: 'ingredient-for-unknown-recipe', items: orphans })
-
-  const badQty = ingredients.filter((i) => !(i.qty_per_serving > 0)).map((i) => `${i.recipe_id} ${i.ingredient}`)
-  if (badQty.length) problems.push({ kind: 'bad-quantity', items: badQty })
-
-  const badAmount = prices.filter((p) => !(p.amount_per_price > 0)).map((p) => p.ingredient)
-  if (badAmount.length) problems.push({ kind: 'bad-amount-per-price', items: badAmount })
+  add('unknown-ingredient', recipeIngredients.filter((i) => !catalog.has(i.ingredient)).map((i) => `${i.recipe_id}: "${i.ingredient}"`))
+  add('unknown-price-ingredient', prices.filter((p) => !catalog.has(p.ingredient)).map((p) => `${p.market_id}: "${p.ingredient}"`))
+  add(
+    'unit-mismatch',
+    recipeIngredients
+      .filter((i) => catalog.has(i.ingredient) && i.unit && i.unit !== catalog.get(i.ingredient).cook_one)
+      .map((i) => `${i.recipe_id} ${i.ingredient}: recipe uses "${i.unit}", the price list cooks with "${catalog.get(i.ingredient).cook_one}"`),
+  )
+  add('ingredient-for-unknown-recipe', recipeIngredients.filter((i) => !recipeIds.has(i.recipe_id)).map((i) => i.recipe_id))
+  add('bad-amount', recipeIngredients.filter((i) => !(i.amount > 0)).map((i) => `${i.recipe_id} ${i.ingredient}`))
+  add('duplicate-ingredient', ingredients.filter((i, k) => ingredients.findIndex((j) => j.name === i.name) !== k).map((i) => i.name))
+  add('bad-units', ingredients.filter((i) => !i.name || !i.cook_one || !i.cook_many || !i.buy_one || !i.buy_many).map((i) => i.name || '(no name)'))
+  add('bad-per-buy-unit', [...ingredients, ...prices].filter((i) => i.per_buy_unit !== null && !(i.per_buy_unit > 0)).map((i) => i.name ?? i.ingredient))
+  add('bad-price', prices.filter((p) => p.price_per_buy_unit !== null && !(p.price_per_buy_unit >= 0)).map((p) => `${p.market_id}: ${p.ingredient}`))
 
   const COOKS = ['Gas burner', 'Rice cooker', 'No cooking']
-  const badCooks = recipes.filter((r) => !COOKS.includes(r.cooks_with)).map((r) => `${r.id}: "${r.cooks_with}"`)
-  if (badCooks.length) problems.push({ kind: 'unknown-cooks-with', items: badCooks })
+  add('unknown-cooks-with', recipes.filter((r) => !COOKS.includes(r.cooks_with)).map((r) => `${r.id}: "${r.cooks_with}"`))
 
   // Bought meals need no ingredients (they never reach the market list).
-  const noIngredients = recipes
-    .filter((r) => r.status !== 'Drop it' && r.get_it !== 'buy' && !ingredients.some((i) => i.recipe_id === r.id))
-    .map((r) => r.id)
-  if (noIngredients.length) problems.push({ kind: 'recipe-without-ingredients', items: noIngredients })
-
-  const badSmallUnit = prices
-    .filter((p) => !(p.small_unit_amount > 0) || !(p.small_unit || '').trim())
-    .map((p) => p.ingredient)
-  if (badSmallUnit.length) problems.push({ kind: 'bad-small-unit', items: badSmallUnit })
-
+  add(
+    'recipe-without-ingredients',
+    recipes.filter((r) => r.status !== 'Drop it' && r.get_it !== 'buy' && !recipeIngredients.some((i) => i.recipe_id === r.id)).map((r) => r.id),
+  )
   return problems
 }
 
-// Not errors, but listed by the seed script: the planner skips any recipe that needs one of these.
-export function findGaps({ recipes, ingredients, prices }) {
-  const used = new Set(ingredients.map((i) => i.ingredient))
+// Not errors, but listed by the seed script: the planner skips any recipe that needs an
+// ingredient with no Madina price.
+export function findGaps({ recipes, recipeIngredients, ingredients, prices }) {
+  const used = new Set(recipeIngredients.map((i) => i.ingredient))
+  const madina = prices.filter((p) => p.market_id === REFERENCE_MARKET)
   return {
-    blankPrices: prices.filter((p) => p.price === null && used.has(p.ingredient)).map((p) => p.ingredient),
+    blankPrices: madina.filter((p) => p.price_per_buy_unit === null && used.has(p.ingredient)).map((p) => p.ingredient),
     boughtWithoutPrice: recipes.filter((r) => r.get_it === 'buy' && r.price_outside === null).map((r) => r.id),
-    noKeepsDays: prices.filter((p) => p.keeps_days === null && used.has(p.ingredient)).map((p) => p.ingredient),
+    noKeepsDays: ingredients.filter((i) => i.keeps_days === null && used.has(i.name)).map((i) => i.name),
   }
 }

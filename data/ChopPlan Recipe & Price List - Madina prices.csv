@@ -1,0 +1,47 @@
+﻿Ingredient,Base unit,Amount per price,Price (GH¢),Usually sold as,Date checked,Checked by,Price status,Source / pricing note,Students buy it as,Amount in that unit,Price per unit (GH¢),Keeps without a fridge (days)
+Rice,g,1000,14.80,per kg,2026-12-05,"Estimate: Accra avg, Channel One TV barometer (5 kg bag GH¢73.50)",Published benchmark,"Imported rice: GH¢74 per 5 kg bag in Accra, Nov 2026.",1 cup (about 250 g),250,3.7,180
+Tomato paste,g,70,5.00,70 g sachet,2026-12-05,,Estimated,"Typical retail estimate for a 70 g sachet; no comparable current Accra benchmark found.",1 sachet (70 g),70,5,365
+Fresh tomatoes,g,1000,20.00,per kg,2026-12-05,,Estimated conversion,"Accra benchmark: GH¢81 per 4.5 L bucket, Nov 2026; converted approximately to kg, so confirm bucket weight locally.",1 tomato (about 80 g),80,1.6,4
+Onions,g,1000,20.00,per kg,2026-12-05,,Estimated conversion,"Accra benchmark: GH¢102 per bucket, Nov 2026; bucket-to-kg conversion is approximate.",1 onion (about 100 g),100,2,21
+Fresh pepper,g,1000,10.00,per kg,2026-12-05,,Estimated,"Retail estimate; November Accra survey reports green pepper, not fresh hot pepper.",1 small heap (about 50 g),50,0.5,4
+Vegetable oil,ml,1000,36.00,per litre,2026-12-05,,Estimated,"Retail estimate per litre; distinct from palm oil.",1 small bottle (350 ml),350,12.6,180
+Palm oil,ml,1000,45.00,per litre,2026-12-05,"Estimate: Accra avg, Channel One TV barometer",Published benchmark,"Accra average GH¢35 per litre, Nov 2026.",1 small bottle (350 ml),350,15.75,180
+Eggs,piece,1,1.63,each (crate of 30),2026-12-05,"Estimate: Accra avg, Channel One TV barometer (crate GH¢51.50)",Published benchmark,"Accra crate GH¢49 / 30 eggs = GH¢1.63 each, Nov 2026.",1 egg,1,1.63,10
+Seasoning cube,piece,1,0.60,each,2026-12-05,,Estimated,"Retail estimate per cube; brand and pack size vary.",1 cube,1,0.6,365
+Black-eyed beans,g,1000,35.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; no current Accra retail quote located.",1 cup (about 200 g),200,7,180
+Ripe plantain,piece,1,5.00,each,2026-12-05,,Estimated conversion,"Accra bunch average GH¢37, Nov 2026; assumes about 6 pieces per bunch.",1 finger,1,5,4
+Unripe plantain,piece,1,5.50,each,2026-12-05,,Estimated,"Retail estimate per piece; season and size cause substantial variation.",1 finger,1,5.5,7
+Gari,g,1000,22.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; local market grade varies.",1 cup (about 200 g),200,4.4,90
+Yam,g,1000,25.00,per kg,2026-12-05,,Estimated conversion,"Accra Makola reference GH¢62 per large tuber; assumes about 3.5 kg edible/market weight.",1 small tuber (about 1.5 kg),1500,37.5,21
+Spaghetti,g,500,12.00,500 g pack,2026-12-05,,Estimated,Retail estimate for a 500 g pack.,1 pack (500 g),500,12,365
+Carrots,g,1000,45.00,per kg,2026-12-05,,Estimated conversion,"Accra survey: 4 average carrots GH¢19, Nov 2026; assumes roughly 420 g total.",1 carrot (about 100 g),100,4.5,7
+Green pepper,g,1000,24.00,per kg,2026-12-05,,Estimated conversion,"Accra survey: 5 average pieces GH¢12, Nov 2026; assumes roughly 500 g total.",1 green pepper (about 100 g),100,2.4,5
+Spring onions,g,1000,30.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; usually sold in bunches.",1 small bunch (about 100 g),100,3,3
+Kontomire,g,1000,30.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; commonly sold in bunches.",1 bundle (about 300 g),300,9,2
+Agushie (egusi),g,1000,90.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; quality and whether shelled/cleaned affect price.",1 small cup (about 100 g),100,9,60
+Smoked fish,g,1000,140.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; species, size and smoking/drying level vary widely.",1 small fish (about 100 g),100,14,7
+Fresh fish,piece,1,30.25,each (small mackerel or tilapia),2026-12-05,"Estimate: medium tilapia, 4 for GH¢100 (Channel One TV); small mackerel likely cheaper",Published benchmark conversion,"Accra survey: 4 average fresh tilapia GH¢121, Nov 2026; unit estimate GH¢30.25 each.",1 fish,1,30.25,1
+Chicken,g,1000,34.00,per kg,2026-12-05,"Estimate: frozen chicken, Accra avg, Channel One TV barometer",Published benchmark,"Soft frozen chicken GH¢34 per kg in Accra, Nov 2026.",2 pieces (about 300 g),300,10.2,1
+Garden eggs,g,1000,29.00,per kg,2026-12-05,,Estimated conversion,"Accra survey: GH¢88 per 4.5 L bucket, Nov 2026; approximate bucket-to-kg conversion.",1 heap of 5 (about 250 g),250,7.25,5
+Okro,g,1000,28.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; seasonal and size variation.",1 heap of 10 (about 150 g),150,4.2,3
+Corn dough,g,1000,18.00,per kg,2026-12-05,,Estimated,Retail estimate per kg.,1 ball (about 500 g),500,9,3
+Cassava dough,g,1000,18.00,per kg,2026-12-05,,Estimated,Retail estimate per kg.,1 ball (about 500 g),500,9,3
+Kenkey,piece,1,5.00,each ball,2026-12-05,,Estimated,"Retail estimate per ball; size and producer vary.",1 ball,1,5,3
+Waakye leaves,g,100,3.00,small bundle (about 100 g),2026-12-05,,Estimated,Retail estimate for a small bundle of about 100 g.,1 bundle (about 100 g),100,3,14
+Groundnut paste,g,1000,60.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; natural vs branded paste differs.",1 small tub (about 250 g),250,15,60
+Corned beef,g,340,32.00,340 g tin,2026-12-05,,Estimated,"Retail estimate for a 340 g tin; brand/import status vary.",1 tin (340 g),340,32,365
+Sardines,piece,1,12.50,125 g tin,2026-12-05,,Estimated,Retail estimate for a 125 g tin.,1 tin,1,12.5,365
+Bread,piece,1,15.00,small loaf,2026-12-05,,Estimated,"Retail estimate for one small loaf; bakery and size vary.",1 small loaf,1,15,4
+Indomie,piece,1,8.00,pack,2026-12-05,,Estimated,"Retail estimate per pack; pack size and flavour vary.",1 pack,1,8,365
+Mixed vegetables,g,1000,35.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; fresh/frozen mix and composition vary.",1 small bag (about 250 g),250,8.75,3
+Konkonte flour,g,1000,25.00,per kg,2026-12-05,,Estimated,Retail estimate per kg.,1 cup (about 200 g),200,5,180
+Shito,g,1000,100.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; homemade and branded products vary.",1 small jar (about 150 g),150,15,60
+Tom brown,g,1000,35.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; blend composition varies.",1 small pack (about 500 g),500,17.5,90
+Oats,g,1000,65.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; brand and import status vary.",1 small pack (about 500 g),500,32.5,180
+Milk powder,g,1000,150.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; brand and fat content vary.",1 sachet (about 25 g),25,3.75,180
+Sugar,g,1000,18.00,per kg,2026-12-05,,Estimated,Retail estimate per kg.,1 small pack (about 500 g),500,9,365
+Millet flour,g,1000,35.00,per kg,2026-12-05,,Estimated,Retail estimate per kg.,1 cup (about 200 g),200,7,90
+Groundnuts,g,1000,40.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; raw/roasted and shelled/unshelled vary.",1 small cup (about 100 g),100,4,30
+Milo,g,1000,180.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; branded malt beverage powder.",1 sachet (about 20 g),20,3.6,180
+Margarine,g,1000,65.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; brand and pack size vary.",1 small tub (about 250 g),250,16.25,30
+Cornflakes,g,1000,100.00,per kg,2026-12-05,,Estimated,"Retail estimate per kg; brand and pack size vary.",1 small box (about 250 g),250,25,90

@@ -40,7 +40,7 @@ export default function Avoid() {
   const have = inputs.have || []
   const chips = useMemo(() => {
     if (status !== 'ready') return { common: HAVE_CHIPS.map((h) => h.chip), more: [] }
-    const priceOf = makePriceBook(data.prices)
+    const priceOf = makePriceBook(data)
     return haveChipList(data.ingredients.map((i) => i.ingredient), (name) => canCarry(priceOf(name)))
   }, [status, data])
   const [showMore, setShowMore] = useState(false)

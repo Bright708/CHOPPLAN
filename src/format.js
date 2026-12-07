@@ -9,15 +9,6 @@ export function itemPrice(n) {
   return '¢' + (Number.isInteger(r) ? r : r.toFixed(2))
 }
 
-// Ingredient amounts in a recipe: "240 g", "1.5 litres", "2".
-export function amount(qty, unit) {
-  const q = Math.round(qty * 100) / 100
-  if (unit === 'g') return q >= 1000 ? `${+(q / 1000).toFixed(2)} kg` : `${q} g`
-  if (unit === 'ml') return q >= 1000 ? `${+(q / 1000).toFixed(2)} litres` : `${q} ml`
-  if (unit === 'piece') return String(q)
-  return `${q} ${unit}`
-}
-
 export function peopleText(n) {
   return n === 1 ? '1 person' : n >= 4 ? '4 or more people' : `${n} people`
 }

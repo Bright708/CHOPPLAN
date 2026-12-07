@@ -1,0 +1,48 @@
+﻿
+Ingredient,Cook with (one),Cook with (many),Buy as (one),Buy as (many),How many in one,Night market (GH¢ for one),Madina (GH¢ for one),Price used (GH¢ for one),Price per piece (GH¢),Where the price comes from,Keeps without a fridge (days)
+Rice,cup of rice,cups of rice,cup of rice,cups of rice,1,,3.7,3.7,3.7,"Estimate, converted from Accra per-kg prices",180
+Tomato paste,sachet of tomato paste,sachets of tomato paste,sachet of tomato paste,sachets of tomato paste,1,,5,5,5,"Estimate, converted from Accra per-kg prices",365
+Fresh tomatoes,tomato,tomatoes,heap of tomatoes,heaps of tomatoes,5,,8,8,1.6,Estimate. Check heap size and price at the market,4
+Onions,onion,onions,heap of onions,heaps of onions,4,,8,8,2,Estimate. Check heap size and price at the market,21
+Fresh pepper,pepper,peppers,heap of pepper,heaps of pepper,10,,2,2,0.2,Estimate. Check heap size and price at the market,4
+Vegetable oil,small bottle of oil,small bottles of oil,small bottle of oil,small bottles of oil,1,,12.6,12.6,12.6,"Estimate, converted from Accra per-kg prices",180
+Palm oil,small bottle of palm oil,small bottles of palm oil,small bottle of palm oil,small bottles of palm oil,1,,15.75,15.75,15.75,"Estimate, converted from Accra per-kg prices",180
+Eggs,egg,eggs,egg,eggs,1,,1.63,1.63,1.63,"Estimate, converted from Accra per-kg prices",10
+Seasoning cube,seasoning cube,seasoning cubes,seasoning cube,seasoning cubes,1,,0.6,0.6,0.6,"Estimate, converted from Accra per-kg prices",365
+Black-eyed beans,cup of beans,cups of beans,cup of beans,cups of beans,1,,7,7,7,"Estimate, converted from Accra per-kg prices",180
+Ripe plantain,ripe plantain,ripe plantains,ripe plantain,ripe plantains,1,,5,5,5,"Estimate, converted from Accra per-kg prices",4
+Unripe plantain,unripe plantain,unripe plantains,unripe plantain,unripe plantains,1,,5.5,5.5,5.5,"Estimate, converted from Accra per-kg prices",7
+Gari,cup of gari,cups of gari,cup of gari,cups of gari,1,,4.4,4.4,4.4,"Estimate, converted from Accra per-kg prices",90
+Yam,small tuber of yam,small tubers of yam,small tuber of yam,small tubers of yam,1,,37.5,37.5,37.5,"Estimate, converted from Accra per-kg prices",21
+Spaghetti,pack of spaghetti,packs of spaghetti,pack of spaghetti,packs of spaghetti,1,,12,12,12,"Estimate, converted from Accra per-kg prices",365
+Carrots,carrot,carrots,heap of carrots,heaps of carrots,3,,13,13,4.33333333333333,Estimate. Check heap size and price at the market,7
+Green pepper,green pepper,green peppers,heap of green pepper,heaps of green pepper,3,,7,7,2.33333333333333,Estimate. Check heap size and price at the market,5
+Spring onions,bunch of spring onions,bunches of spring onions,bunch of spring onions,bunches of spring onions,1,,3,3,3,"Estimate, converted from Accra per-kg prices",3
+Kontomire,bundle of kontomire,bundles of kontomire,bundle of kontomire,bundles of kontomire,1,,9,9,9,"Estimate, converted from Accra per-kg prices",2
+Agushie (egusi),small cup of agushie,small cups of agushie,small cup of agushie,small cups of agushie,1,,9,9,9,"Estimate, converted from Accra per-kg prices",60
+Smoked fish,small smoked fish,small smoked fish,small smoked fish,small smoked fish,1,,14,14,14,"Estimate, converted from Accra per-kg prices",7
+Fresh fish,fish,fish,fish,fish,1,,30.25,30.25,30.25,"Estimate, converted from Accra per-kg prices",1
+Chicken,piece of chicken,pieces of chicken,piece of chicken,pieces of chicken,1,,5.1,5.1,5.1,"Estimate, converted from Accra per-kg prices",1
+Garden eggs,garden egg,garden eggs,heap of garden eggs,heaps of garden eggs,5,,7,7,1.4,Estimate. Check heap size and price at the market,5
+Okro,okro,okro,heap of okro,heaps of okro,10,,5,5,0.5,Estimate. Check heap size and price at the market,3
+Corn dough,ball of corn dough,balls of corn dough,ball of corn dough,balls of corn dough,1,,9,9,9,"Estimate, converted from Accra per-kg prices",3
+Cassava dough,ball of cassava dough,balls of cassava dough,ball of cassava dough,balls of cassava dough,1,,9,9,9,"Estimate, converted from Accra per-kg prices",3
+Kenkey,ball of kenkey,balls of kenkey,ball of kenkey,balls of kenkey,1,,5,5,5,"Estimate, converted from Accra per-kg prices",3
+Waakye leaves,bundle of waakye leaves,bundles of waakye leaves,bundle of waakye leaves,bundles of waakye leaves,1,,3,3,3,"Estimate, converted from Accra per-kg prices",14
+Groundnut paste,small tub of groundnut paste,small tubs of groundnut paste,small tub of groundnut paste,small tubs of groundnut paste,1,,15,15,15,"Estimate, converted from Accra per-kg prices",60
+Corned beef,tin of corned beef,tins of corned beef,tin of corned beef,tins of corned beef,1,,32,32,32,"Estimate, converted from Accra per-kg prices",365
+Sardines,tin of sardines,tins of sardines,tin of sardines,tins of sardines,1,,12.5,12.5,12.5,"Estimate, converted from Accra per-kg prices",365
+Bread,small loaf of bread,small loaves of bread,small loaf of bread,small loaves of bread,1,,15,15,15,"Estimate, converted from Accra per-kg prices",4
+Indomie,pack of Indomie,packs of Indomie,pack of Indomie,packs of Indomie,1,,8,8,8,"Estimate, converted from Accra per-kg prices",365
+Mixed vegetables,small bag of mixed vegetables,small bags of mixed vegetables,small bag of mixed vegetables,small bags of mixed vegetables,1,,8.75,8.75,8.75,"Estimate, converted from Accra per-kg prices",3
+Konkonte flour,cup of konkonte,cups of konkonte,cup of konkonte,cups of konkonte,1,,5,5,5,"Estimate, converted from Accra per-kg prices",180
+Shito,small jar of shito,small jars of shito,small jar of shito,small jars of shito,1,,15,15,15,"Estimate, converted from Accra per-kg prices",60
+Tom brown,small pack of tom brown,small packs of tom brown,small pack of tom brown,small packs of tom brown,1,,17.5,17.5,17.5,"Estimate, converted from Accra per-kg prices",90
+Oats,small pack of oats,small packs of oats,small pack of oats,small packs of oats,1,,32.5,32.5,32.5,"Estimate, converted from Accra per-kg prices",180
+Milk powder,sachet of milk powder,sachets of milk powder,sachet of milk powder,sachets of milk powder,1,,3.75,3.75,3.75,"Estimate, converted from Accra per-kg prices",180
+Sugar,small pack of sugar,small packs of sugar,small pack of sugar,small packs of sugar,1,,9,9,9,"Estimate, converted from Accra per-kg prices",365
+Millet flour,cup of millet flour,cups of millet flour,cup of millet flour,cups of millet flour,1,,7,7,7,"Estimate, converted from Accra per-kg prices",90
+Groundnuts,small cup of groundnuts,small cups of groundnuts,small cup of groundnuts,small cups of groundnuts,1,,4,4,4,"Estimate, converted from Accra per-kg prices",30
+Milo,sachet of Milo,sachets of Milo,sachet of Milo,sachets of Milo,1,,3.6,3.6,3.6,"Estimate, converted from Accra per-kg prices",180
+Margarine,small tub of margarine,small tubs of margarine,small tub of margarine,small tubs of margarine,1,,16.25,16.25,16.25,"Estimate, converted from Accra per-kg prices",30
+Cornflakes,small box of cornflakes,small boxes of cornflakes,small box of cornflakes,small boxes of cornflakes,1,,25,25,25,"Estimate, converted from Accra per-kg prices",90

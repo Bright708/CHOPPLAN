@@ -9,7 +9,7 @@ import { runPlanner } from './runPlanner.js'
 import { loadSheetData, baseInputs, allMeals } from './testData.js'
 
 const data = loadSheetData()
-const priceOf = makePriceBook(data.prices)
+const priceOf = makePriceBook(data)
 const recipeById = new Map(data.recipes.map((r) => [r.id, r]))
 const ingredientNames = (id) => data.ingredients.filter((i) => i.recipeId === id).map((i) => i.ingredient)
 const SEEDS = ['a', 'b', 'c', 'legon', 'madina', 'x1']
@@ -132,7 +132,7 @@ describe('an expensive item bought for one meal', () => {
             const lines = [...plan.shoppingList, ...plan.dayBuys].filter((l) => l.ingredient === u.ingredient)
             expect(lines.reduce((s, l) => s + l.cost, 0)).toBeGreaterThan(10)
             const info = priceOf(u.ingredient)
-            expect(lines.reduce((s, l) => s + l.count * info.smallAmount - l.needed, 0)).toBeGreaterThan(0)
+            expect(lines.reduce((s, l) => s + l.count * info.per - l.needed, 0)).toBeGreaterThan(0)
             if (u.alsoIn) expect(data.recipes.find((r) => r.name === u.alsoIn && ingredientNames(r.id).includes(u.ingredient))).toBeTruthy()
           }
         }
@@ -191,7 +191,7 @@ describe('left over for next week', () => {
             const info = priceOf(l.ingredient)
             expect(canCarry(info), l.ingredient).toBe(true)
             expect(info.keepsDays).toBeGreaterThanOrEqual(30)
-            expect(info.smallUnit).not.toMatch(/tin|can|sachet/i)
+            expect(info.item.buyOne).not.toMatch(/tin|can|sachet/i)
             expect(['Corned beef', 'Sardines', 'Tomato paste', 'Milk powder', 'Milo', 'Bread']).not.toContain(l.ingredient)
           }
         }
@@ -231,13 +231,14 @@ describe('left over for next week', () => {
 })
 
 describe('lasts about N weeks', () => {
-  it('oil: 350 ml bottle, 105 ml used, lasts about 3 weeks; the budget still counts the full price', () => {
-    const oil = { smallAmount: 350, smallPrice: 15, keepsDays: 365, smallUnit: 'small bottle', estimated: true, row: { baseUnit: 'ml' } }
-    const line = buyLine('Vegetable oil', 105, oil)
-    expect(line.cost).toBe(15)
+  it('oil: a small bottle, 0.3 of it used, lasts about 3 weeks; the budget still counts the full price', () => {
+    const oil = priceOf('Vegetable oil')
+    const line = buyLine('Vegetable oil', 0.3, oil)
+    expect(line.count).toBe(1)
+    expect(line.cost).toBe(oil.price)
     expect(line.lastsWeeks).toBe(3)
     expect(line).not.toHaveProperty('weekCost')
-    expect(buyLine('Vegetable oil', 200, oil).lastsWeeks).toBeNull()
+    expect(buyLine('Vegetable oil', 0.6, oil).lastsWeeks).toBeNull()
   })
 })
 

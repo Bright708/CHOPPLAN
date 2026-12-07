@@ -13,7 +13,7 @@ const ISO_DAYS = { monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, 
 
 // Used until the markets table is there (and in tests): the same rows as data/markets.csv.
 export const DEFAULT_MARKETS = [
-  { id: 'night_market', name: 'Night market', shortName: 'night market', sort: 1, freshTripDays: [6, 2, 4] },
+  { id: 'night_market', name: 'Night market', shortName: 'the night market', sort: 1, freshTripDays: [6, 2, 4] },
   { id: 'madina', name: 'Madina market', shortName: 'Madina', sort: 2, freshTripDays: [6, 3] },
 ]
 
@@ -55,7 +55,10 @@ export function marketOf(data, id) {
 }
 
 // The market's name on a button: "Night market", "Madina".
-export const marketLabel = (m) => (m.shortName ? m.shortName[0].toUpperCase() + m.shortName.slice(1) : m.name)
+export const marketLabel = (m) => {
+  const short = (m.shortName || m.name).replace(/^the\s+/i, '')
+  return short[0].toUpperCase() + short.slice(1)
+}
 
 const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven']
 // "three trips": how many trips a student without a fridge makes at this market.
@@ -64,5 +67,5 @@ export const tripCountWords = (m) => {
   return n === 1 ? 'one trip' : `${NUMBER_WORDS[n] ?? n} trips`
 }
 
-// Inside a sentence: "the night market", "Madina" (a short name in lower case takes "the").
-export const marketPhrase = (m) => (/^[a-z]/.test(m?.shortName ?? "") ? `the ${m.shortName}` : m?.shortName ?? "the market")
+// Inside a sentence: "the night market", "Madina" (markets.short_name).
+export const marketPhrase = (m) => m?.shortName || 'the market'

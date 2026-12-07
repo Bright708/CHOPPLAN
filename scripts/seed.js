@@ -4,67 +4,77 @@
 //   npm run seed         checks, then uploads (needs .env.local with VITE_SUPABASE_URL
 //                        and SUPABASE_SERVICE_ROLE_KEY)
 //
-// The CSVs are the source of truth: re-running replaces recipes and their ingredients,
-// and upserts prices. Rows marked "Drop it" are not uploaded.
+// The CSVs are the source of truth for recipes, ingredients and estimates: re-running replaces
+// recipes and their ingredients, and upserts the ingredient list and the sheet's prices. It never
+// overwrites a price students reported ('students') or one Bright checked ('checked by Bright'),
+// except with a newer row from checked_prices.csv. Rows marked "Drop it" are not uploaded.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
-import { parseCsv } from '../src/data/csv.js'
-import { csvToRecipes, csvToIngredients, csvToPrices, csvToUnits, copyPricesTo, findDataProblems, findGaps, isCheckedPrice } from '../src/data/normalize.js'
-import { csvToMarkets } from '../src/data/markets.js'
-import { withFallbackUnitRows } from '../src/survey/surveyMath.js'
+import { sheetRows } from '../src/data/sheetRows.js'
+import { findDataProblems, findGaps, isCheckedPrice, CHECKED_STATUS } from '../src/data/normalize.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (f) => parseCsv(readFileSync(join(root, 'data', f), 'utf8'))
+const read = (f) => readFileSync(join(root, 'data', f), 'utf8')
 
 function fail(msg) {
   console.error('\n❌ ' + msg + '\n')
   process.exit(1)
 }
 
-const allRecipes = csvToRecipes(read('recipes.csv'))
-const dropped = allRecipes.filter((r) => r.status === 'Drop it').map((r) => r.id)
-const recipes = allRecipes.filter((r) => r.status !== 'Drop it')
+const sheet = sheetRows({
+  recipesCsv: read('recipes.csv'),
+  ingredientsCsv: read('ingredients.csv'),
+  marketPricesCsv: read('market_prices.csv'),
+  checkedPricesCsv: read('checked_prices.csv'),
+  marketsCsv: read('markets.csv'),
+})
+const dropped = sheet.recipes.filter((r) => r.status === 'Drop it').map((r) => r.id)
+const recipes = sheet.recipes.filter((r) => r.status !== 'Drop it')
 const keep = new Set(recipes.map((r) => r.id))
-const ingredients = csvToIngredients(read('ingredients.csv')).filter((i) => keep.has(i.recipe_id))
-const prices = csvToPrices(read('madina_prices.csv')) // Madina's rows
-const markets = csvToMarkets(read('markets.csv'))
-const units = withFallbackUnitRows(csvToUnits(read('price_units.csv')), prices)
+const recipeIngredients = sheet.recipeIngredients.filter((i) => keep.has(i.recipe_id))
+const { ingredients, prices, markets } = sheet
 
-const problems = findDataProblems({ recipes, ingredients, prices, units })
+const problems = findDataProblems({ recipes, recipeIngredients, ingredients, prices })
 if (problems.length) {
   const lines = problems.map((p) => {
     const title = {
-      'missing-price-row': 'Ingredients with no row in madina_prices.csv (names must match exactly)',
-      'unit-mismatch': 'Units that differ between ingredients.csv and madina_prices.csv',
+      'unknown-ingredient': 'Ingredients in ingredients.csv that are not in market_prices.csv (names must match exactly)',
+      'unknown-price-ingredient': 'Prices (checked_prices.csv) for ingredients that are not in market_prices.csv',
+      'unit-mismatch': 'Recipe units that differ from the ingredient\'s "Cook with (one)" in market_prices.csv',
       'ingredient-for-unknown-recipe': 'ingredients.csv rows for recipe IDs not in recipes.csv',
-      'bad-quantity': 'Ingredients with a missing or zero "Qty per serving"',
-      'bad-amount-per-price': 'Prices with a missing or zero "Amount per price"',
+      'bad-amount': 'Ingredients with a missing or zero "Amount per serving"',
+      'duplicate-ingredient': 'Ingredients listed twice in market_prices.csv',
+      'bad-units': 'Ingredients with a missing "Cook with" or "Buy as" in market_prices.csv',
+      'bad-per-buy-unit': 'A zero or negative "How many in one"',
+      'bad-price': 'A negative price',
       'unknown-cooks-with': 'Recipes with an unknown "Cooks with" value',
       'recipe-without-ingredients': 'Cooked recipes with no ingredients',
-      'bad-small-unit': 'Prices with a missing "Students buy it as" or "Amount in that unit"',
-      'bad-unit': 'price_units.csv rows with an unknown ingredient, no amount, or a "Pieces of" unit that is not listed',
     }[p.kind]
     return `${title} (${p.items.length}):\n` + p.items.map((x) => '   - ' + x).join('\n')
   })
   fail('Data problems found. Nothing was uploaded.\n\n' + lines.join('\n\n'))
 }
 
-const priced = prices.filter((p) => p.price !== null)
-const checked = priced.filter((p) => isCheckedPrice(p.price_status)).length
+const count = (m) => prices.filter((p) => p.market_id === m.id)
 const bought = recipes.filter((r) => r.get_it === 'buy').length
 console.log(`✅ Data checks passed.`)
 console.log(`   ${recipes.length} recipes, ${bought} bought from sellers (${dropped.length} marked "Drop it" skipped${dropped.length ? ': ' + dropped.join(', ') : ''})`)
-console.log(`   ${ingredients.length} recipe ingredients`)
-console.log(`   ${prices.length} prices: ${checked} checked at Madina, ${priced.length - checked} estimates (plans show "example prices"), ${prices.length - priced.length} blank`)
+console.log(`   ${ingredients.length} ingredients, ${recipeIngredients.length} recipe ingredients`)
+for (const m of markets) {
+  const rows = count(m)
+  const priced = rows.filter((p) => p.price_per_buy_unit !== null)
+  const checked = priced.filter((p) => isCheckedPrice(p.status)).length
+  console.log(`   ${m.name}: ${priced.length} prices (${checked} checked, ${priced.length - checked} estimates), ${rows.length - priced.length} missing`)
+}
 
 // Not errors, but listed loudly: the planner leaves these out rather than guess a price.
-const gaps = findGaps({ recipes, ingredients, prices })
+const gaps = findGaps({ recipes, recipeIngredients, ingredients, prices })
 const warn = (title, items) => {
   if (items.length) console.warn(`\n⚠️  ${title} (${items.length}):\n` + items.map((x) => '   - ' + x).join('\n'))
 }
-warn('Ingredients with no price yet. Recipes that need them are left out of plans', gaps.blankPrices)
+warn('Ingredients with no Madina price. Recipes that need them are left out of plans', gaps.blankPrices)
 warn('Bought meals with no "Price outside". They are left out of plans', gaps.boughtWithoutPrice)
 warn('Ingredients with no "Keeps without a fridge (days)". Treated as keeping all week', gaps.noKeepsDays)
 
@@ -76,25 +86,35 @@ if (!url || !key) fail('Set VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .
 
 const db = createClient(url, key, { auth: { persistSession: false } })
 const must = async (label, p) => {
-  const { error } = await p
+  const { data, error } = await p
   if (error) fail(`${label}: ${error.message}`)
+  return data
 }
 
+// Prices already in the database that the sheet must not overwrite: student medians and prices
+// Bright checked. A blank sheet cell never clears a price that is there.
+const existing = await must('Reading prices', db.from('prices').select('ingredient, market_id, status, price_per_buy_unit'))
+const current = new Map(existing.map((p) => [`${p.market_id}|${p.ingredient}`, p]))
+const toWrite = prices.filter((p) => {
+  const now = current.get(`${p.market_id}|${p.ingredient}`)
+  if (!now) return true
+  if (p.status === CHECKED_STATUS) return true
+  if (isCheckedPrice(now.status)) return false
+  return p.price_per_buy_unit !== null || now.price_per_buy_unit === null
+})
+
 await must('Upserting markets', db.from('markets').upsert(markets, { onConflict: 'id' }))
-await must('Upserting Madina prices', db.from('prices').upsert(prices, { onConflict: 'ingredient,market_id' }))
-// Every other market starts as a copy of Madina, marked as estimates. Only rows that are not
-// there yet are added: student prices and "checked by Bright" rows are never overwritten.
-for (const m of markets.filter((m) => m.id !== 'madina')) {
-  await must(`Adding ${m.name} rows`, db.from('prices').upsert(copyPricesTo(prices, m.id), { onConflict: 'ingredient,market_id', ignoreDuplicates: true }))
-}
-await must('Clearing price units', db.from('price_units').delete().neq('ingredient', ''))
-await must('Inserting price units', db.from('price_units').insert(units))
+await must('Upserting ingredients', db.from('ingredients').upsert(ingredients, { onConflict: 'name' }))
+await must('Upserting prices', db.from('prices').upsert(toWrite, { onConflict: 'ingredient,market_id' }))
 await must('Clearing recipe ingredients', db.from('recipe_ingredients').delete().neq('recipe_id', ''))
 await must('Upserting recipes', db.from('recipes').upsert(recipes, { onConflict: 'id' }))
 await must(
   'Removing recipes no longer in the sheet',
   db.from('recipes').delete().not('id', 'in', `(${[...keep].map((id) => `"${id}"`).join(',')})`),
 )
-await must('Inserting recipe ingredients', db.from('recipe_ingredients').insert(ingredients))
+await must(
+  'Inserting recipe ingredients',
+  db.from('recipe_ingredients').insert(recipeIngredients.map(({ recipe_id, ingredient, amount }) => ({ recipe_id, ingredient, amount }))),
+)
 
-console.log(`✅ Uploaded to ${new URL(url).host}`)
+console.log(`✅ Uploaded to ${new URL(url).host} (${toWrite.length} of ${prices.length} price rows written; the rest are student or checked prices, kept)`)

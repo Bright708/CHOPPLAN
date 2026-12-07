@@ -5,7 +5,7 @@ import { makePriceBook, buyLine } from './pricing.js'
 import { loadSheetData, baseInputs, allMeals } from './testData.js'
 
 const data = loadSheetData()
-const priceOf = makePriceBook(data.prices)
+const priceOf = makePriceBook(data)
 const recipeById = new Map(data.recipes.map((r) => [r.id, r]))
 const ingredientNames = (id) => data.ingredients.filter((i) => i.recipeId === id).map((i) => i.ingredient)
 const SEEDS = ['a', 'b', 'c', 'legon', 'madina', 'x1', 'x2', 'x3']
@@ -214,7 +214,7 @@ describe('market list and money', () => {
           const plan = generatePlan(inputs, data, seed)
           expect(plan.marketTotal).toBeGreaterThanOrEqual(plan.perServingTotal - 0.01)
           for (const item of [...plan.shoppingList, ...plan.dayBuys]) {
-            expect(item.count * priceOf(item.ingredient).smallAmount).toBeGreaterThanOrEqual(item.needed - 1e-6)
+            expect(item.count * priceOf(item.ingredient).per).toBeGreaterThanOrEqual(item.needed - 1e-6)
           }
           checkInvariants(plan, inputs)
         }
@@ -222,17 +222,28 @@ describe('market list and money', () => {
     }
   })
 
-  it('counts in the small units students buy, and prices them with "Price per unit"', () => {
+  it('counts in the buying units students pay for: whole heaps, cups and eggs', () => {
+    // A heap of 5 tomatoes for GH¢10 is GH¢2 a tomato. Needing 6 tomatoes means 2 heaps: GH¢20
+    // on the list, with about 4 left over.
+    const at = (ingredient, price) =>
+      makePriceBook({ ...data, prices: [{ ingredient, marketId: 'night_market', pricePerBuyUnit: price, perBuyUnit: null, status: 'students' }] }, 'night_market')(ingredient)
+    const tomatoes = at('Fresh tomatoes', 10)
+    expect(tomatoes.per).toBe(5)
+    expect(tomatoes.unitPrice).toBe(2)
+    const six = buyLine('Fresh tomatoes', 6, tomatoes)
+    expect(six).toMatchObject({ count: 2, cost: 20, spare: 4, words: '2 heaps of tomatoes (about 10)' })
+    expect(buyLine('Fresh tomatoes', 5, tomatoes)).toMatchObject({ count: 1, cost: 10, spare: 0 })
+    // "6 eggs for GH¢10": GH¢1.67 an egg. Needing 7 means 7 eggs.
+    const eggs = at('Eggs', 10 / 6)
+    expect(Math.round(eggs.unitPrice * 100) / 100).toBe(1.67)
+    expect(buyLine('Eggs', 7, eggs)).toMatchObject({ count: 7, words: '7 eggs', spare: 0 })
+    expect(buyLine('Eggs', 7, eggs).cost).toBeCloseTo(11.67, 2)
+    // the sheet's own units
     const line = (ing, amt) => buyLine(ing, amt, priceOf(ing))
-    expect(line('Fresh tomatoes', 460).words).toBe('6 tomatoes')
-    expect(line('Fresh tomatoes', 460).cost).toBeCloseTo(6 * 1.84, 2)
-    expect(line('Tomato paste', 140).words).toBe('2 sachets of tomato paste')
-    expect(line('Tomato paste', 141).words).toBe('3 sachets of tomato paste')
-    expect(line('Rice', 840).words).toBe('4 cups of rice')
-    expect(line('Eggs', 6).words).toBe('6 eggs')
-    // a real market price typed into "Price per unit" wins over the kg price
-    const cheaper = data.prices.map((p) => (p.ingredient === 'Fresh tomatoes' ? { ...p, smallUnitPrice: 1.5 } : p))
-    expect(buyLine('Fresh tomatoes', 460, makePriceBook(cheaper)('Fresh tomatoes')).cost).toBeCloseTo(9, 2)
+    expect(line('Tomato paste', 2).words).toBe('2 sachets of tomato paste')
+    expect(line('Tomato paste', 2.1).words).toBe('3 sachets of tomato paste')
+    expect(line('Rice', 3.5).words).toBe('4 cups of rice')
+    expect(line('Fresh pepper', 6)).toMatchObject({ words: '1 heap of pepper (about 10)', spare: 4 })
   })
 
   it('the market list never shows grams or kilos', () => {
@@ -248,16 +259,16 @@ describe('market list and money', () => {
     }
   })
 
-  it('says "(example prices)" until a price is checked at the chosen market', () => {
+  it('says "(some prices are estimates)" until a price is checked at the chosen market', () => {
     expect(generatePlan(baseInputs({ market: 'madina' }), data, 'a').usedFallbackPrices).toBe(true)
-    const checked = { ...data, prices: data.prices.map((p) => ({ ...p, priceStatus: 'Checked at Madina' })) }
+    const checked = { ...data, prices: data.prices.map((p) => ({ ...p, status: 'checked by Bright' })) }
     expect(generatePlan(baseInputs({ market: 'madina' }), checked, 'a').usedFallbackPrices).toBe(false)
     // checked Madina prices are still estimates at the night market
     expect(generatePlan(baseInputs({ market: 'night_market' }), checked, 'a').usedFallbackPrices).toBe(true)
   })
 
   it('never invents a price: recipes needing a blank price are skipped', () => {
-    const noKontomire = { ...data, prices: data.prices.map((p) => (p.ingredient === 'Kontomire' ? { ...p, price: null } : p)) }
+    const noKontomire = { ...data, prices: data.prices.map((p) => (p.ingredient === 'Kontomire' ? { ...p, pricePerBuyUnit: null } : p)) }
     for (const seed of SEEDS) {
       const plan = generatePlan(baseInputs(), noKontomire, seed)
       for (const m of allMeals(plan)) {

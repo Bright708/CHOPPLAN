@@ -5,7 +5,8 @@ import { generatePlan, cheapestPlan } from './generatePlan.js'
 import { loadSheetData, baseInputs } from './testData.js'
 import { BUDGET, defaultInputs } from '../store/useStore.js'
 
-const data = loadSheetData()
+// The prices the live site plans with: the sheet, plus the night-market prices Bright checked.
+const data = loadSheetData({ checked: true })
 const SEEDS = ['a', 'b', 'c', 'legon', 'madina', 'x1', 'x2', 'x3']
 const reported = baseInputs({
   budget: 150,

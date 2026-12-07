@@ -5,21 +5,23 @@ import { useStore } from '../store/useStore.js'
 import { go, pricesFrom } from '../router.js'
 import { DEFAULT_MARKETS, OTHER_MARKET, marketLabel, marketPhrase, marketOf } from '../data/markets.js'
 import { makePriceBook } from '../plan/pricing.js'
-import {
-  LIMITS, TOP_ITEMS, unitsFor, amountOfUnit, pricePerBase, lineProblem, outlierCheck, plural, unitWord,
-} from '../survey/surveyMath.js'
+import { LIMITS, TOP_ITEMS, isHeapCard, unitFor, pricePerPiece, lineProblem, outlierCheck } from '../survey/surveyMath.js'
 import { doneToday, sendSurvey, reportsThisWeek } from '../survey/reports.js'
 
 // The price survey (#/prices): what students paid this week, so everyone's market list is right.
-// No sign-up and no names. Only numbers and our own labels are stored (see reportRows).
+// No sign-up and no names. Only numbers and our own labels are stored (see reportRows). The unit
+// is fixed by the ingredient: heaps are asked about the smallest heap, everything else as
+// "I got [2] cups of rice for GH¢[8]".
 
 const WHEN = [['today', 'Today'], ['this_week', 'This week'], ['earlier', 'Earlier']]
 const num = (s) => {
   const n = Number(String(s ?? '').replace(',', '.').trim())
   return String(s ?? '').trim() === '' || !Number.isFinite(n) ? null : n
 }
-// "12", or "4.50" under GH¢10
+// What others paid, roughly: "12", or "4.50" under GH¢10
 const money = (n) => (n >= 10 ? String(Math.round(n)) : (Math.round(n * 100) / 100).toFixed(2))
+// What they typed, as typed: "12", "12.50"
+const exact = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
 
 const chip = (on) =>
   `chip flex h-12 items-center rounded-3xl border-2 px-[18px] text-[17px] font-semibold ${on ? 'border-green bg-yellow' : 'border-line-strong bg-white'}`
@@ -87,7 +89,7 @@ export default function PriceSurvey() {
         {sentAs === 'test' && <p className="mt-3 text-[15px] text-green-soft">This is a test site, so nothing was saved.</p>}
         {sentMarket && count !== null && (
           <p className="mt-6 rounded-2xl bg-fill p-4 text-[17px] font-bold">
-            Prices added this week at {marketPhrase(sentMarket)}: <span className="tabular-nums">{count}</span>
+            Prices added at {marketPhrase(sentMarket)} this week: <span className="tabular-nums">{count}</span>
           </p>
         )}
         <div className="mt-auto flex flex-col gap-3 pt-8">
@@ -139,7 +141,7 @@ export default function PriceSurvey() {
       <BackButton to={from} />
       <h1 className="mt-4 text-[30px] font-extrabold leading-[1.05] tracking-heading">What did you pay?</h1>
       <p className="mt-2.5 text-[17px] leading-[1.4] text-green-soft">
-        Tell us what you paid for food this week. We use it to make everyone&rsquo;s market list more accurate. Takes 2 minutes, no names.
+        Tell us what you paid for food this week. It makes everyone&rsquo;s market list more accurate. No names.
       </p>
 
       <div id="where-title" className="mt-[26px] text-[17px] font-bold">Where did you buy?</div>
@@ -186,19 +188,18 @@ export default function PriceSurvey() {
   )
 }
 
-const emptyLine = () => ({ quantity: '', unitIndex: 0, pieces: '', price: '', confirmed: false, check: null, problem: null })
+const emptyLine = () => ({ count: '', total: '', confirmed: false, check: null, problem: null })
 
 function Items({ data, market, otherName, when, onBack, onSent }) {
-  // what others paid: the market's current price (the students' median once there are enough)
-  const priceOf = useMemo(() => makePriceBook(data.prices, market === OTHER_MARKET ? marketOf(data).id : market), [data, market])
-  const madinaRow = useMemo(() => new Map(data.prices.filter((p) => p.marketId === 'madina').map((p) => [p.ingredient, p])), [data])
+  // what others paid: the market's current price per piece (the students' median once there
+  // are enough; the Madina estimate before that). "Other" markets compare with the default one.
+  const priceOf = useMemo(() => makePriceBook(data, market === OTHER_MARKET ? marketOf(data).id : market), [data, market])
   const all = useMemo(() => {
-    const names = [...new Set(data.prices.map((p) => p.ingredient))]
-    const top = TOP_ITEMS.filter((n) => names.includes(n))
-    const rest = names.filter((n) => !top.includes(n)).sort((a, b) => a.localeCompare(b))
-    const withUnits = (n) => ({ name: n, units: unitsFor(n, data.units, madinaRow.get(n)) })
-    return { top: top.map(withUnits), rest: rest.map(withUnits).filter((i) => i.units.length) }
-  }, [data, madinaRow])
+    const byName = new Map((data.items || []).map((i) => [i.name, i]))
+    const top = TOP_ITEMS.filter((n) => byName.has(n)).map((n) => byName.get(n))
+    const rest = [...byName.values()].filter((i) => !TOP_ITEMS.includes(i.name)).sort((a, b) => a.name.localeCompare(b.name))
+    return { top, rest }
+  }, [data])
 
   const [lines, setLines] = useState({})
   const [more, setMore] = useState(false)
@@ -209,7 +210,7 @@ function Items({ data, market, otherName, when, onBack, onSent }) {
   const line = (name) => lines[name] ?? emptyLine()
   const update = (name, patch) =>
     setLines((ls) => ({ ...ls, [name]: { ...(ls[name] ?? emptyLine()), confirmed: false, check: null, problem: null, ...patch } }))
-  const touched = (l) => String(l.quantity).trim() !== '' || String(l.price).trim() !== '' || String(l.pieces).trim() !== ''
+  const touched = (l) => String(l.count).trim() !== '' || String(l.total).trim() !== ''
   const items = [...all.top, ...all.rest]
   const filled = items.filter((i) => touched(line(i.name)))
 
@@ -222,25 +223,22 @@ function Items({ data, market, otherName, when, onBack, onSent }) {
     let first = null
     for (const item of filled) {
       const l = line(item.name)
-      const unit = item.units[l.unitIndex] ?? item.units[0]
-      const q = num(l.quantity)
-      const price = num(l.price)
-      const pieces = num(l.pieces)
-      const problem = lineProblem({ quantity: q, price, unit, pieces })
+      const heap = isHeapCard(item)
+      const count = num(l.count)
+      const total = num(l.total)
+      const problem = lineProblem({ count, total, heap })
       if (problem) {
         next[item.name] = { ...l, problem }
         first ??= item.name
         continue
       }
-      const ppb = pricePerBase({ quantity: q, price, unit, units: item.units, pieces })
-      const info = priceOf(item.name)
-      const check = l.confirmed ? null : outlierCheck(ppb, info?.unitPrice, q * amountOfUnit(unit, item.units, pieces))
+      const check = l.confirmed ? null : outlierCheck(pricePerPiece({ count, total }), priceOf(item.name)?.unitPrice, count)
       if (check) {
         next[item.name] = { ...l, check }
         first ??= item.name
         continue
       }
-      out.push({ ingredient: item.name, unit, quantity: q, pieces, price, ppb, flagged: l.confirmed })
+      out.push({ ingredient: item.name, heap, count, total, flagged: l.confirmed })
     }
     setLines(next)
     if (first) {
@@ -308,66 +306,60 @@ function Items({ data, market, otherName, when, onBack, onSent }) {
 
 const box = 'h-12 rounded-xl border-2 border-line-strong bg-white text-center text-[19px] font-bold tabular-nums'
 
-function PriceCard({ item, line, update, cardRef }) {
-  const unit = item.units[line.unitIndex] ?? item.units[0]
+// One sentence with number boxes. The words switch between one and many as they type.
+export function PriceCard({ item, line, update, cardRef }) {
+  const heap = isHeapCard(item)
   const id = item.name.replace(/\W+/g, '-').toLowerCase()
-  const priceRef = useRef(null)
-  const q = num(line.quantity)
+  const totalRef = useRef(null)
+  const count = num(line.count)
+  const n = count ?? 2 // before they type: "cups of rice"
+  const countBox = (
+    <input
+      aria-label={heap ? `How many ${item.cookMany} in the heap` : `How many ${item.buyMany}`}
+      inputMode="decimal"
+      autoComplete="off"
+      value={line.count}
+      onChange={(e) => update({ count: e.target.value })}
+      placeholder="0"
+      className={`${box} w-[64px]`}
+    />
+  )
+  const totalBox = (
+    <span className="flex items-center gap-1">
+      <span className="font-bold">GH¢</span>
+      <input
+        ref={totalRef}
+        aria-label={`Price in cedis, ${item.name}`}
+        inputMode="decimal"
+        autoComplete="off"
+        value={line.total}
+        onChange={(e) => update({ total: e.target.value })}
+        placeholder="0"
+        className={`${box} w-[84px]`}
+      />
+    </span>
+  )
   return (
     <section ref={cardRef} aria-labelledby={`${id}-name`} className="rounded-2xl border-2 border-line bg-white p-4">
       <h2 id={`${id}-name`} className="text-[18px] font-extrabold">{item.name}</h2>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2.5 text-[17px]">
-        <span>I bought</span>
-        <input
-          aria-label={`How many, ${item.name}`}
-          inputMode="decimal"
-          autoComplete="off"
-          value={line.quantity}
-          onChange={(e) => update({ quantity: e.target.value })}
-          placeholder="0"
-          className={`${box} w-[64px]`}
-        />
-        <select
-          aria-label={`Unit, ${item.name}`}
-          value={line.unitIndex}
-          onChange={(e) => update({ unitIndex: Number(e.target.value) })}
-          className="h-12 max-w-[170px] rounded-xl border-2 border-line-strong bg-white px-2 text-[17px] font-semibold"
-        >
-          {item.units.map((u, i) => (
-            <option key={u.label} value={i}>
-              {unitWord(u.label, q ?? 2)}
-            </option>
-          ))}
-        </select>
-        <span>for</span>
-        <span className="flex items-center gap-1">
-          <span className="font-bold">GH¢</span>
-          <input
-            ref={priceRef}
-            aria-label={`Price in cedis, ${item.name}`}
-            inputMode="decimal"
-            autoComplete="off"
-            value={line.price}
-            onChange={(e) => update({ price: e.target.value })}
-            placeholder="0"
-            className={`${box} w-[84px]`}
-          />
-        </span>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2.5 text-[17px] leading-[1.3]">
+        {heap ? (
+          <>
+            <span>The smallest {item.buyOne} had</span>
+            {countBox}
+            <span>{unitFor(n, item.cookOne, item.cookMany)} and cost</span>
+            {totalBox}
+          </>
+        ) : (
+          <>
+            <span>I got</span>
+            {countBox}
+            <span>{unitFor(n, item.buyOne, item.buyMany)} for</span>
+            {totalBox}
+          </>
+        )}
       </div>
-
-      {unit?.piecesOf && (
-        <label className="mt-3 flex flex-wrap items-center gap-2 text-[16px]">
-          About how many {plural(unit.piecesOf)} in the {unit.label.replace(/^(small|big) /, '')}?
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={line.pieces}
-            onChange={(e) => update({ pieces: e.target.value })}
-            placeholder="0"
-            className={`${box} w-[64px]`}
-          />
-        </label>
-      )}
+      {heap && <p className="mt-2.5 text-[14px] leading-[1.35] text-green-soft">If she sells different heaps, tell us about the smallest one.</p>}
 
       {line.problem && (
         <p role="alert" className="mt-2.5 text-[15px] font-semibold text-red-ink">
@@ -376,7 +368,7 @@ function PriceCard({ item, line, update, cardRef }) {
       )}
       {line.check && (
         <div role="alert" className="mt-3 rounded-2xl bg-yellow-pale p-3.5 text-[16px] leading-[1.4] text-yellow-ink">
-          That&rsquo;s a lot {line.check.direction} than others paid (about GH¢{money(line.check.expected)}). Is GH¢{money(num(line.price))} right?
+          Others paid about GH¢{money(line.check.expected)} for that. Is GH¢{exact(num(line.total))} right?
           <div className="mt-2.5 grid gap-2">
             <button
               type="button"
@@ -389,7 +381,7 @@ function PriceCard({ item, line, update, cardRef }) {
               type="button"
               onClick={() => {
                 update({ check: null })
-                priceRef.current?.focus()
+                totalRef.current?.focus()
               }}
               className="h-11 rounded-full border-2 border-line-strong bg-white px-3 text-[15px] font-bold text-green"
             >
@@ -398,7 +390,7 @@ function PriceCard({ item, line, update, cardRef }) {
           </div>
         </div>
       )}
-      {line.confirmed && <p className="mt-2 text-[14px] text-green-soft">Thanks, we&rsquo;ll keep GH¢{money(num(line.price))}.</p>}
+      {line.confirmed && <p className="mt-2 text-[14px] text-green-soft">Thanks, we&rsquo;ll keep GH¢{exact(num(line.total))}.</p>}
     </section>
   )
 }

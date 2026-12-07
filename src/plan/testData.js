@@ -2,18 +2,28 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parseCsv } from '../data/csv.js'
-import { csvToRecipes, csvToIngredients, csvToPrices, fromDb } from '../data/normalize.js'
+import { fromDb } from '../data/normalize.js'
+import { sheetRows } from '../data/sheetRows.js'
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data')
-const read = (f) => parseCsv(readFileSync(join(dataDir, f), 'utf8'))
+const read = (f) => readFileSync(join(dataDir, f), 'utf8')
 
-export function loadSheetData() {
-  return fromDb({
-    recipes: csvToRecipes(read('recipes.csv')),
-    ingredients: csvToIngredients(read('ingredients.csv')),
-    prices: csvToPrices(read('madina_prices.csv')),
+// The database rows the seed script uploads.
+//   checked: include checked_prices.csv (Bright's night-market prices). Off by default, so the
+//   tests run on the sheet alone: Madina prices, and nothing yet at the night market.
+export function sheetDbRows({ checked = false } = {}) {
+  const rows = sheetRows({
+    recipesCsv: read('recipes.csv'),
+    ingredientsCsv: read('ingredients.csv'),
+    marketPricesCsv: read('market_prices.csv'),
+    checkedPricesCsv: checked ? read('checked_prices.csv') : '',
+    marketsCsv: read('markets.csv'),
   })
+  return { ...rows, recipes: rows.recipes.filter((r) => r.status !== 'Drop it') }
+}
+
+export function loadSheetData(options) {
+  return fromDb(sheetDbRows(options))
 }
 
 export const baseInputs = (over = {}) => ({

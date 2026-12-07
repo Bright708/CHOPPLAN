@@ -7,13 +7,14 @@
 // else (leftover links, servings, market trips, totals) is derived from the choices by
 // assemble(), so a swap can never leave the leftover links or totals out of step.
 //
-// Money is always what actually leaves the student's pocket: market items are counted in the
-// small units students buy ("6 tomatoes"), per shopping trip, rounded up; bought meals cost
-// their outside price per person. The budget check uses that total.
+// Money is always what actually leaves the student's pocket: recipes are counted in cooking
+// units (a tomato, a cup of rice), the market list in the buying units students pay for (a heap
+// of 5 tomatoes), per shopping trip, rounded up to whole heaps; bought meals cost their outside
+// price per person. The budget check uses that total.
 import { isAllowed, haveIngredients, chipIngredients, chipShort, chipFor } from './filters.js'
 import { makePriceBook, buyLine, canCarry, round2 } from './pricing.js'
 import { makeRng, shuffle } from './random.js'
-import { stallOf, STALLS, DEFAULT_STALL } from '../data/stalls.js'
+import { STALLS, DEFAULT_STALL } from '../data/stalls.js'
 import { marketOf } from '../data/markets.js'
 
 export const SLOTS = ['breakfast', 'lunch', 'dinner']
@@ -38,7 +39,14 @@ const SINGLE_USE_MIN_COST = 10
 const SINGLE_USE_WEIGHT = 0.5
 const singleUsePenalty = (meals, cost) => (meals === 1 && cost > SINGLE_USE_MIN_COST + 1e-9 ? SINGLE_USE_WEIGHT * cost : 0)
 
-// Left over at the end of the week, for "Left over for next week": at least half a small unit.
+// Soft rule: tomatoes and pepper come in heaps you can't split, and spoil fast without a fridge.
+// Pieces left over from a heap of food that keeps under a week are scored at this share of what
+// they cost, so between weeks of the same cash the one that uses up whole heaps wins. Like the
+// single-use rule, it never raises cash.
+const SPARE_WEIGHT = 0.5
+const SPOILS_FAST_DAYS = 7
+
+// Left over at the end of the week, for "Left over for next week": at least half a buying unit.
 const LEFTOVER_MIN_UNITS = 0.5
 
 // Repeat rules, strictest first. Looser levels are only used when too few recipes pass the
@@ -119,7 +127,7 @@ function makeContext(inputs, data) {
   }
   // Prices and trip days for the market the student shops at, and no other.
   const market = marketOf(data, inputs.market)
-  const priceOf = makePriceBook(data.prices, market.id)
+  const priceOf = makePriceBook(data, market.id)
   const byId = new Map(data.recipes.map((r) => [r.id, r]))
   const names = (r) => (ingredientsOf.get(r.id) || []).map((i) => i.ingredient)
   const isBuy = (r) => r?.getIt === 'buy'
@@ -140,7 +148,7 @@ function makeContext(inputs, data) {
       const r = byId.get(id)
       const c = isBuy(r)
         ? r.priceOutside
-        : (ingredientsOf.get(id) || []).reduce((sum, i) => (have.has(i.ingredient) ? sum : sum + i.qtyPerServing * priceOf(i.ingredient).unitPrice), 0)
+        : (ingredientsOf.get(id) || []).reduce((sum, i) => (have.has(i.ingredient) ? sum : sum + i.amount * priceOf(i.ingredient).unitPrice), 0)
       costCache.set(id, c)
     }
     return costCache.get(id)
@@ -175,23 +183,28 @@ function makeContext(inputs, data) {
     // one entry per ingredient, so a meal counts once for each thing it uses
     const merged = new Map()
     for (const i of ingredientsOf.get(r.id) || []) {
-      if (ingIndex.has(i.ingredient)) merged.set(ingIndex.get(i.ingredient), (merged.get(ingIndex.get(i.ingredient)) || 0) + i.qtyPerServing)
+      if (ingIndex.has(i.ingredient)) merged.set(ingIndex.get(i.ingredient), (merged.get(ingIndex.get(i.ingredient)) || 0) + i.amount)
     }
     vecs.set(r.id, { idx: Int32Array.from(merged.keys()), qty: Float64Array.from(merged.values()) })
   }
   const size = ingNames.length * nb
   const boughtIds = new Set(data.recipes.filter(isBuy).map((r) => r.id))
   const n = ingNames.length
+  // heaps of food that spoil within the week, without a fridge (see SPARE_WEIGHT)
+  const spoils = Uint8Array.from(infos, (info) => (!inputs.cooking?.fridge && info.heap && (info.keepsDays ?? Infinity) < SPOILS_FAST_DAYS ? 1 : 0))
   const fast = {
-    n, infos, bucketOfIng, vecs, size,
+    n, infos, bucketOfIng, vecs, size, spoils,
     scratch: new Float64Array(size),
     markIng: new Uint8Array(n),
     touchedIng: new Int32Array(n),
     cdelta: new Int16Array(n),
   }
 
-  // Cash for one trip's (or one day's) amount of an ingredient: whole small units at full price.
-  const bucketCost = (info, amount) => (amount > 1e-9 ? Math.ceil(amount / info.smallAmount - 1e-9) * info.smallPrice : 0)
+  // Cash for one trip's (or one day's) amount of an ingredient: whole buying units at full price.
+  const bucketCost = (info, amount) => (amount > 1e-9 ? Math.ceil(amount / info.per - 1e-9) * info.price : 0)
+  // The spare-pieces score for one trip's amount of a heap that spoils fast (see SPARE_WEIGHT).
+  const bucketSpare = (info, amount) =>
+    amount > 1e-9 ? SPARE_WEIGHT * (Math.ceil(amount / info.per - 1e-9) * info.per - amount) * info.unitPrice : 0
 
   return {
     inputs,
@@ -202,6 +215,7 @@ function makeContext(inputs, data) {
     costPerServing,
     bucketsOf,
     bucketCost,
+    bucketSpare,
     have,
     fast,
     // Alternatives the search tries for each slot: the cheapest by cost per serving, to keep
@@ -402,7 +416,7 @@ function dayNeeds(choices, ctx, d) {
     const servings = servingsFor(slot, r, d, choices, ctx)
     for (const i of ctx.ingredientsOf.get(id) || []) {
       if (ctx.have.has(i.ingredient)) continue // already in their room
-      needed.set(i.ingredient, (needed.get(i.ingredient) || 0) + i.qtyPerServing * servings)
+      needed.set(i.ingredient, (needed.get(i.ingredient) || 0) + i.amount * servings)
     }
   }
   return needed
@@ -479,12 +493,25 @@ function ingredientCash(i, sums, ctx) {
   return cost
 }
 
-// The single-use score for a whole week (see SINGLE_USE_WEIGHT).
+// Spare pieces of heaps that spoil fast, over the whole week (see SPARE_WEIGHT).
+function ingredientSpare(i, sums, ctx) {
+  if (!ctx.fast.spoils[i]) return 0
+  const info = ctx.fast.infos[i]
+  let pen = 0
+  for (let b = 0, key = i * ctx.nb; b < ctx.nb; b++, key++) if (sums[key] > 1e-9) pen += ctx.bucketSpare(info, sums[key])
+  return pen
+}
+
+// The soft score for a whole week: single use (see SINGLE_USE_WEIGHT) plus spare pieces of
+// heaps that spoil fast (see SPARE_WEIGHT).
 function penaltyOf(choices, ctx) {
   const sums = weekSums(choices, ctx)
   const counts = mealCounts(choices, ctx)
   let pen = 0
-  for (let i = 0; i < ctx.fast.n; i++) if (counts[i] === 1) pen += singleUsePenalty(1, ingredientCash(i, sums, ctx))
+  for (let i = 0; i < ctx.fast.n; i++) {
+    if (counts[i] === 1) pen += singleUsePenalty(1, ingredientCash(i, sums, ctx))
+    pen += ingredientSpare(i, sums, ctx)
+  }
   return round2(pen)
 }
 
@@ -570,7 +597,7 @@ function assemble(choices, ctx) {
   for (const ing of ings) {
     const info = ctx.priceOf(ing)
     const buckets = ctx.bucketsOf(ing)
-    const stall = stallOf[ing] || DEFAULT_STALL
+    const stall = info.item.stall || DEFAULT_STALL
     const sums = new Float64Array(ctx.nb)
     for (let d = 0; d < DAYS; d++) sums[buckets[d]] += needs[d].get(ing) || 0
     for (let b = 0; b < ctx.nb; b++) {
@@ -606,7 +633,7 @@ function assemble(choices, ctx) {
   const bought = new Map()
   for (const line of [...shoppingList, ...dayBuys]) {
     const b = bought.get(line.ingredient) || { amount: 0, needed: 0, cost: 0 }
-    b.amount += line.count * ctx.priceOf(line.ingredient).smallAmount
+    b.amount += line.count * ctx.priceOf(line.ingredient).per
     b.needed += line.needed
     b.cost += line.cost
     bought.set(line.ingredient, b)
@@ -628,7 +655,7 @@ function assemble(choices, ctx) {
     const meals = usedBy.get(ing) || []
     const info = ctx.priceOf(ing)
     if (meals.length !== 1 || b.cost <= SINGLE_USE_MIN_COST + 1e-9) continue
-    if (b.amount - b.needed < 0.05 * info.smallAmount) continue
+    if (b.amount - b.needed < 0.05 * info.per) continue
     const meal = meals[0]
     const other = [...new Set(Object.values(ctx.pools).flat())]
       .filter((id) => id !== meal.recipeId && !ctx.isBought(id) && (ctx.ingredientsOf.get(id) || []).some((i) => i.ingredient === ing))
@@ -637,9 +664,9 @@ function assemble(choices, ctx) {
   }
 
   // "Left over for next week: sugar, palm oil, tom brown." Food that keeps a month or more and
-  // can be closed again (no opened tins or sachets), with at least half a small unit left.
+  // can be closed again (no opened tins or sachets), with at least half a buying unit left.
   const leftovers = [...bought]
-    .filter(([ing, b]) => canCarry(ctx.priceOf(ing)) && b.amount - b.needed >= LEFTOVER_MIN_UNITS * ctx.priceOf(ing).smallAmount - 1e-9)
+    .filter(([ing, b]) => canCarry(ctx.priceOf(ing)) && b.amount - b.needed >= LEFTOVER_MIN_UNITS * ctx.priceOf(ing).per - 1e-9)
     .map(([ing]) => ({ ingredient: ing, chip: chipFor(ing), name: chipShort(chipFor(ing)) }))
     .sort((a, b) => a.name.localeCompare(b.name))
 
@@ -669,17 +696,18 @@ function assemble(choices, ctx) {
 
 // ---------------------------------------------------------------- the search
 
-// Local search on cash: the market list (whole small units at full price, per trip, plus buys
+// Local search on cash: the market list (whole buying units at full price, per trip, plus buys
 // on the day) plus bought meals. Pass over every meal slot; for each, try every valid
 // alternative recipe and keep the change that scores best, if any helps. A change may never
-// raise cash. The score is cash plus the single-use penalty (SINGLE_USE_WEIGHT), so between
-// changes that save the same, the one that stops buying a whole unit for one meal wins. A
+// raise cash. The score is cash plus the soft penalties (SINGLE_USE_WEIGHT, SPARE_WEIGHT), so
+// between changes that save the same, the one that stops buying a whole unit for one meal, or
+// uses up a heap of tomatoes, wins. A
 // changed dinner re-links tomorrow's leftover lunch. Every change must still pass every rule
 // (avoid list, cooking setup, repeat and variety limits, bought-meal cap). Repeat passes until
 // a pass changes nothing, the week reaches `target`, or MAX_PASSES.
 //
-// With tidyOnly, the week already fits: only changes that cut the single-use penalty without
-// raising cash are made (swap the yam chips out, or give the yam a second meal).
+// With tidyOnly, the week already fits: only changes that cut the soft penalties without raising
+// cash are made (swap the yam chips out, give the yam a second meal, finish the heap).
 //
 // Changing one meal only touches that day and the next day's lunch (leftovers), so each trial
 // re-counts just the ingredients those two days use.
@@ -687,7 +715,7 @@ const MAX_PASSES = 20
 
 function improve(choices, ctx, seed, allowRelax, target, { tidyOnly = false } = {}) {
   const refill = cheapestOrder(ctx, seed)
-  const { infos, bucketOfIng, scratch, markIng, touchedIng, cdelta } = ctx.fast
+  const { infos, bucketOfIng, scratch, markIng, touchedIng, cdelta, spoils } = ctx.fast
   let best = choices
   let bestTotal = totalOf(best, ctx)
   let state = null
@@ -712,16 +740,18 @@ function improve(choices, ctx, seed, allowRelax, target, { tidyOnly = false } = 
       const info = infos[i]
       let before = 0
       let after = 0
+      let spare = 0
       for (let b = 0, key = i * ctx.nb; b < ctx.nb; b++, key++) {
         const was = sums[key]
         const x = scratch[key]
         if (was === 0 && x === 0) continue
         before += ctx.bucketCost(info, was)
         after += ctx.bucketCost(info, was + x)
+        if (spoils[i]) spare += ctx.bucketSpare(info, was + x) - ctx.bucketSpare(info, was)
         scratch[key] = 0
       }
       cash += after - before
-      pen += singleUsePenalty(counts[i] + cdelta[i], after) - singleUsePenalty(counts[i], before)
+      pen += singleUsePenalty(counts[i] + cdelta[i], after) - singleUsePenalty(counts[i], before) + spare
       cdelta[i] = 0
       markIng[i] = 0
     }
@@ -797,7 +827,7 @@ function finish(choices, ctx, seed, extra) {
   const emptySlots = SLOTS.filter((s) => ctx.meals[s] && ctx.pools[s].length === 0)
   const over = round2(a.total - ctx.budget)
   return {
-    version: 4,
+    version: 5,
     seed,
     inputs: structuredClone(ctx.inputs),
     choices,
@@ -817,7 +847,7 @@ function finish(choices, ctx, seed, extra) {
 // How many extra starting weeks to try when the first one does not fit the budget.
 const RESTARTS = 2
 // After that, how many times to shake the best week (change a few meals at random) and
-// search again. Buying in whole cups, sachets and loaves makes single swaps get stuck: a
+// search again. Buying in whole heaps, cups and sachets makes single swaps get stuck: a
 // cheaper week often needs two meals to share an ingredient at once.
 const KICKS = 24
 // ...stopping early once this many shakes in a row found nothing cheaper.
@@ -856,7 +886,8 @@ function kick(choices, ctx, rng, allowRelax, refill) {
   return trial
 }
 
-// Cheaper in cash wins; at the same cash, fewer whole units bought for a single meal.
+// Cheaper in cash wins; at the same cash, the lower soft score (fewer whole units bought for a
+// single meal, fewer spare pieces of heaps that spoil).
 const better = (a, b) => a.total < b.total - 0.005 || (a.total <= b.total + 0.005 && a.pen < b.pen - 0.005)
 
 const scoredWeek = (choices, relaxed, ctx) => ({ choices, total: totalOf(choices, ctx), pen: penaltyOf(choices, ctx), relaxed })
@@ -900,7 +931,7 @@ const ANCHOR_MEMO_SIZE = 12
 export function answersKey(inputs, data) {
   const { budget, ...answers } = inputs
   void budget
-  const dataKey = `${data.recipes.length}:${data.ingredients.length}:${JSON.stringify(data.prices).length}:${JSON.stringify(data.markets ?? null)}`
+  const dataKey = `${data.recipes.length}:${data.ingredients.length}:${JSON.stringify(data.items ?? null).length}:${JSON.stringify(data.prices).length}:${JSON.stringify(data.markets ?? null)}`
   return JSON.stringify([answers, dataKey])
 }
 

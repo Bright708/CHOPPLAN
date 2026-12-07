@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useData } from '../data/useData.js'
-import { amount, cedisUp, itemPrice } from '../format.js'
+import { cedisUp, itemPrice } from '../format.js'
+import { cookWords } from '../plan/words.js'
 import { DAY_NAMES } from '../plan/generatePlan.js'
 import { track } from '../lib/track.js'
 
@@ -39,6 +40,7 @@ export default function MealSheet({ meal, buyToday = [], onClose }) {
 
   const recipe = data?.recipes.find((r) => r.id === meal.recipeId)
   const ingredients = data?.ingredients.filter((i) => i.recipeId === meal.recipeId) ?? []
+  const item = (name) => data?.items?.find((x) => x.name === name)
   const leftover = meal.kind === 'leftover'
   const bought = meal.kind === 'bought'
   const who = meal.servings === 1 ? '1 person' : `${meal.servings} people`
@@ -125,7 +127,7 @@ export default function MealSheet({ meal, buyToday = [], onClose }) {
                 {ingredients.map((i) => (
                   <li key={i.ingredient} className="flex justify-between gap-4 border-b border-line py-2.5 text-[17px]">
                     <span>{i.ingredient}</span>
-                    <span className="font-bold tabular-nums">{amount(i.qtyPerServing * meal.servings, i.unit)}</span>
+                    <span className="font-bold tabular-nums">{item(i.ingredient) ? cookWords(i.amount * meal.servings, item(i.ingredient)) : null}</span>
                   </li>
                 ))}
               </ul>

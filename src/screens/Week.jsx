@@ -121,7 +121,7 @@ export default function Week() {
         </div>
         <p className="mt-2.5 text-[17px] tabular-nums">
           GH¢{total} of your GH¢{plan.budget}
-          {plan.usedFallbackPrices && <span className="opacity-75"> (example prices)</span>}
+          {plan.usedFallbackPrices && <span className="opacity-75"> (some prices are estimates)</span>}
         </p>
         <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-[5px] bg-white/20" aria-hidden="true">
           <div className="h-2.5 bg-yellow" style={{ width: `${marketPct}%` }} />
