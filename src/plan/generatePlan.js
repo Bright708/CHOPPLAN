@@ -14,6 +14,7 @@ import { isAllowed, haveIngredients, chipIngredients, chipShort, chipFor } from 
 import { makePriceBook, buyLine, canCarry, round2 } from './pricing.js'
 import { makeRng, shuffle } from './random.js'
 import { stallOf, STALLS, DEFAULT_STALL } from '../data/stalls.js'
+import { marketOf } from '../data/markets.js'
 
 export const SLOTS = ['breakfast', 'lunch', 'dinner']
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -54,29 +55,58 @@ const LEVELS = [
 
 // ---------------------------------------------------------------- shopping trips
 //
-// With a fridge: one trip. Without one: a Saturday trip (food that keeps a week, plus fresh
-// food for Saturday to Tuesday) and a Wednesday trip (fresh food for Wednesday to Friday).
-// The plan's week repeats, so Saturday's trip feeds this Saturday and Sunday and next Monday
-// and Tuesday. Food is only put on a trip if it is still good on the day it is cooked;
-// otherwise (and always for food that keeps 1 day, like fresh fish and chicken) it is bought
-// on the day.
+// With a fridge: one trip. Without one: a trip on each of the market's fresh_trip_days. Madina
+// is far, so two (Saturday and Wednesday); the night market is on campus and open every
+// evening, so three smaller ones (Saturday, Tuesday and Thursday). The first trip also buys the
+// dry food for the whole week; each trip covers fresh food until the next one. The plan's week
+// repeats, so Saturday's trip feeds this weekend and the start of next week. Food is only put on
+// a trip if it is still good on the day it is cooked; otherwise (and always for food that keeps
+// 1 day, like fresh fish and chicken) it is bought on the day.
 //
-// Buckets: 0 = Saturday trip (or the one trip), 1 = Wednesday trip, 2 + d = bought on day d.
-const TRIP_OF_DAY = [0, 0, 1, 1, 1, 0, 0] // Mon..Sun
-const DAYS_AFTER_TRIP = [2, 3, 0, 1, 2, 0, 1] // Mon is 2 days after Saturday, Thu 1 after Wednesday
-const BUCKETS = 2 + DAYS
-export const TRIPS = {
-  all: { key: 'all', day: 'Market', note: '' },
-  sat: { key: 'sat', day: 'Saturday', note: 'Dry food for the whole week, and fresh food until Tuesday.' },
-  wed: { key: 'wed', day: 'Wednesday', note: 'Fresh food for Wednesday to Friday.' },
+// Buckets: 0..T-1 = the trips in order (0 = the first trip, or the one trip with a fridge),
+// T + d = bought on day d.
+const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+export const ONE_TRIP = { key: 'all', day: 'Market', note: '' }
+
+// The trips for a market, from its ISO weekdays (1 = Monday ... 7 = Sunday), with which trip
+// covers each day and how many days after that trip the day is.
+export function tripPlan(market, fridge) {
+  if (fridge) return { trips: [ONE_TRIP], tripOfDay: ALL_DAYS.map(() => 0), daysAfter: ALL_DAYS.map(() => 0) }
+  const days = [...new Set((market?.freshTripDays?.length ? market.freshTripDays : [6, 3]).map((n) => (((n - 1) % 7) + 7) % 7))]
+  const first = days[0]
+  // in week order from the first trip, so "until the next one" reads right
+  const order = [...days].sort((a, b) => ((a - first + 7) % 7) - ((b - first + 7) % 7))
+  const tripOfDay = []
+  const daysAfter = []
+  for (const d of ALL_DAYS) {
+    let best = 0
+    for (let t = 1; t < order.length; t++) if ((d - order[t] + 7) % 7 < (d - order[best] + 7) % 7) best = t
+    tripOfDay.push(best)
+    daysAfter.push((d - order[best] + 7) % 7)
+  }
+  const trips = order.map((day, t) => {
+    const next = order[(t + 1) % order.length]
+    const lastDay = DAY_FULL[(next + 6) % 7]
+    const note =
+      t === 0
+        ? order.length === 1
+          ? 'Dry food and fresh food for the whole week.'
+          : `Dry food for the whole week, and fresh food until ${lastDay}.`
+        : next === (day + 1) % 7
+          ? `Fresh food for ${DAY_FULL[day]}.`
+          : `Fresh food for ${DAY_FULL[day]} to ${lastDay}.`
+    return { key: DAY_KEYS[day], day: DAY_FULL[day], note }
+  })
+  return { trips, tripOfDay, daysAfter }
 }
 
-function bucketFor(info, d, fridge) {
-  if (fridge) return 0
+function bucketFor(info, d, tp) {
+  const T = tp.trips.length
+  if (tp.trips[0] === ONE_TRIP) return 0
   const keeps = info.keepsDays ?? Infinity
-  if (keeps <= 1) return 2 + d
+  if (keeps <= 1) return T + d
   if (keeps >= 7) return 0
-  return DAYS_AFTER_TRIP[d] <= keeps - 1 ? TRIP_OF_DAY[d] : 2 + d
+  return tp.daysAfter[d] <= keeps - 1 ? tp.tripOfDay[d] : T + d
 }
 
 // ---------------------------------------------------------------- context
@@ -87,7 +117,9 @@ function makeContext(inputs, data) {
     if (!ingredientsOf.has(i.recipeId)) ingredientsOf.set(i.recipeId, [])
     ingredientsOf.get(i.recipeId).push(i)
   }
-  const priceOf = makePriceBook(data.prices)
+  // Prices and trip days for the market the student shops at, and no other.
+  const market = marketOf(data, inputs.market)
+  const priceOf = makePriceBook(data.prices, market.id)
   const byId = new Map(data.recipes.map((r) => [r.id, r]))
   const names = (r) => (ingredientsOf.get(r.id) || []).map((i) => i.ingredient)
   const isBuy = (r) => r?.getIt === 'buy'
@@ -115,11 +147,13 @@ function makeContext(inputs, data) {
   }
 
   const fridge = !!inputs.cooking?.fridge
+  const tp = tripPlan(market, fridge)
+  const nb = tp.trips.length + DAYS // buckets: the trips, then one per day
   const bucketCache = new Map()
   const bucketsOf = (ing) => {
     if (!bucketCache.has(ing)) {
       const info = priceOf(ing)
-      bucketCache.set(ing, ALL_DAYS.map((d) => bucketFor(info, d, fridge)))
+      bucketCache.set(ing, ALL_DAYS.map((d) => bucketFor(info, d, tp)))
     }
     return bucketCache.get(ing)
   }
@@ -134,7 +168,7 @@ function makeContext(inputs, data) {
   const ingIndex = new Map(ingNames.map((n, i) => [n, i]))
   const infos = ingNames.map((n) => priceOf(n))
   const bucketOfIng = new Int8Array(ingNames.length * DAYS)
-  infos.forEach((info, i) => ALL_DAYS.forEach((d) => (bucketOfIng[i * DAYS + d] = bucketFor(info, d, fridge))))
+  infos.forEach((info, i) => ALL_DAYS.forEach((d) => (bucketOfIng[i * DAYS + d] = bucketFor(info, d, tp))))
   const vecs = new Map()
   for (const r of allowed) {
     if (isBuy(r)) continue
@@ -145,7 +179,7 @@ function makeContext(inputs, data) {
     }
     vecs.set(r.id, { idx: Int32Array.from(merged.keys()), qty: Float64Array.from(merged.values()) })
   }
-  const size = ingNames.length * BUCKETS
+  const size = ingNames.length * nb
   const boughtIds = new Set(data.recipes.filter(isBuy).map((r) => r.id))
   const n = ingNames.length
   const fast = {
@@ -180,6 +214,9 @@ function makeContext(inputs, data) {
     meals,
     people,
     fridge,
+    market,
+    tp,
+    nb,
     budget: Number(inputs.budget) || 0,
     linkLeftovers: meals.lunch && meals.dinner,
   }
@@ -386,13 +423,13 @@ function dayBought(choices, ctx, d) {
 function ingredientCost(ing, needsByDay, ctx) {
   const info = ctx.priceOf(ing)
   const buckets = ctx.bucketsOf(ing)
-  const sums = new Float64Array(BUCKETS)
+  const sums = new Float64Array(ctx.nb)
   for (let d = 0; d < DAYS; d++) {
     const a = needsByDay[d].get(ing)
     if (a) sums[buckets[d]] += a
   }
   let cost = 0
-  for (let b = 0; b < BUCKETS; b++) {
+  for (let b = 0; b < ctx.nb; b++) {
     cost += ctx.bucketCost(info, sums[b], b)
   }
   return cost
@@ -407,15 +444,16 @@ function forEachCooked(choices, ctx, d, fn) {
   }
 }
 
-// Amount of each ingredient in each trip/day bucket, as one flat array (ingredient * BUCKETS + bucket).
+// Amount of each ingredient in each trip/day bucket, as one flat array (ingredient * ctx.nb + bucket).
 function weekSums(choices, ctx) {
   const { size, bucketOfIng } = ctx.fast
+  const nb = ctx.nb
   const sums = new Float64Array(size)
   for (let d = 0; d < DAYS; d++) {
     forEachCooked(choices, ctx, d, (v, servings) => {
       for (let k = 0; k < v.idx.length; k++) {
         const i = v.idx[k]
-        sums[i * BUCKETS + bucketOfIng[i * DAYS + d]] += v.qty[k] * servings
+        sums[i * nb + bucketOfIng[i * DAYS + d]] += v.qty[k] * servings
       }
     })
   }
@@ -437,7 +475,7 @@ function mealCounts(choices, ctx) {
 function ingredientCash(i, sums, ctx) {
   const info = ctx.fast.infos[i]
   let cost = 0
-  for (let b = 0, key = i * BUCKETS; b < BUCKETS; b++, key++) if (sums[key] > 1e-9) cost += ctx.bucketCost(info, sums[key])
+  for (let b = 0, key = i * ctx.nb; b < ctx.nb; b++, key++) if (sums[key] > 1e-9) cost += ctx.bucketCost(info, sums[key])
   return cost
 }
 
@@ -457,7 +495,7 @@ function totalOf(choices, ctx) {
   const { infos } = ctx.fast
   let total = 0
   for (let key = 0; key < sums.length; key++) {
-    if (sums[key] > 1e-9) total += ctx.bucketCost(infos[(key / BUCKETS) | 0], sums[key])
+    if (sums[key] > 1e-9) total += ctx.bucketCost(infos[(key / ctx.nb) | 0], sums[key])
   }
   for (const d of ALL_DAYS) total += dayBought(choices, ctx, d)
   return round2(total)
@@ -496,18 +534,18 @@ function mealFor(slot, d, choices, ctx) {
 const stallRank = new Map(STALLS.map((s, i) => [s.name, i]))
 const byStall = (a, b) => stallRank.get(a.stall) - stallRank.get(b.stall) || a.ingredient.localeCompare(b.ingredient)
 
-// "Tomatoes and kontomire spoil fast without a fridge."
-function wednesdayNote(items, ctx) {
+// "Tomatoes and kontomire spoil fast without a fridge." For the trips after the first.
+function freshTripNote(trip, items, ctx) {
   // Name the vegetables that spoil fastest (that is what the second trip is for).
   const veg = (i) => (i.stall === 'Vegetable stall' ? 0 : 1)
   const fresh = [...items]
     .sort((a, b) => veg(a) - veg(b) || (ctx.priceOf(a.ingredient).keepsDays ?? 99) - (ctx.priceOf(b.ingredient).keepsDays ?? 99))
     .slice(0, 2)
     .map((i) => i.ingredient.replace(/^fresh\s+/i, ''))
-  if (!fresh.length) return 'Nothing fresh to buy for Wednesday to Friday this week.'
+  if (!fresh.length) return `Nothing fresh to buy on this trip this week.`
   const names = fresh.map((n, i) => (i === 0 ? n[0].toUpperCase() + n.slice(1) : n.toLowerCase())).join(' and ')
   const verb = fresh.length === 1 && !/s$/i.test(fresh[0]) ? 'spoils' : 'spoil'
-  return `${TRIPS.wed.note} ${names} ${verb} fast without a fridge.`
+  return `${trip.note} ${names} ${verb} fast without a fridge.`
 }
 
 function assemble(choices, ctx) {
@@ -533,15 +571,16 @@ function assemble(choices, ctx) {
     const info = ctx.priceOf(ing)
     const buckets = ctx.bucketsOf(ing)
     const stall = stallOf[ing] || DEFAULT_STALL
-    const sums = new Float64Array(BUCKETS)
+    const sums = new Float64Array(ctx.nb)
     for (let d = 0; d < DAYS; d++) sums[buckets[d]] += needs[d].get(ing) || 0
-    for (let b = 0; b < BUCKETS; b++) {
+    for (let b = 0; b < ctx.nb; b++) {
       if (sums[b] <= 1e-9) continue
       const line = { ...buyLine(ing, sums[b], info), stall }
-      if (b < 2) {
-        shoppingList.push({ ...line, trip: ctx.fridge ? 'all' : b === 0 ? 'sat' : 'wed' })
+      const T = ctx.tp.trips.length
+      if (b < T) {
+        shoppingList.push({ ...line, trip: ctx.tp.trips[b].key })
       } else {
-        const d = b - 2
+        const d = b - T
         // Show it on the first meal that day that uses it.
         const forSlot = SLOTS.find((s) => {
           const id = ownRecipe(choices, d, s, ctx)
@@ -555,11 +594,11 @@ function assemble(choices, ctx) {
   dayBuys.sort((a, b) => a.day - b.day || byStall(a, b))
 
   const sum = (list) => round2(list.reduce((s, i) => s + i.cost, 0))
-  const trips = (ctx.fridge ? ['all'] : ['sat', 'wed']).map((key) => {
-    const items = shoppingList.filter((i) => i.trip === key)
-    return { ...TRIPS[key], note: key === 'wed' ? wednesdayNote(items, ctx) : TRIPS[key].note, total: sum(items) }
+  const trips = ctx.tp.trips.map((trip, t) => {
+    const items = shoppingList.filter((i) => i.trip === trip.key)
+    return { ...trip, note: t > 0 ? freshTripNote(trip, items, ctx) : trip.note, total: sum(items) }
   })
-  // Cash at the market this week: both trips and buys on the day, at full prices.
+  // Cash at the market this week: every trip and buys on the day, at full prices.
   const marketTotal = round2(sum(shoppingList) + sum(dayBuys))
   boughtTotal = round2(boughtTotal)
 
@@ -622,6 +661,9 @@ function assemble(choices, ctx) {
     haveUsed,
     leftovers,
     usedFallbackPrices: [...shoppingList, ...dayBuys].some((i) => i.estimated),
+    // Every price on the list is the median of student reports at this market.
+    allStudentPrices: shoppingList.length + dayBuys.length > 0 && [...shoppingList, ...dayBuys].every((i) => i.fromStudents),
+    market: { id: ctx.market.id, name: ctx.market.name, shortName: ctx.market.shortName },
   }
 }
 
@@ -657,7 +699,7 @@ function improve(choices, ctx, seed, allowRelax, target, { tidyOnly = false } = 
       for (let k = 0; k < v.idx.length; k++) {
         const i = v.idx[k]
         if (!markIng[i]) { markIng[i] = 1; touchedIng[nt++] = i }
-        scratch[i * BUCKETS + bucketOfIng[i * DAYS + dd]] += sign * v.qty[k] * servings
+        scratch[i * ctx.nb + bucketOfIng[i * DAYS + dd]] += sign * v.qty[k] * servings
         cdelta[i] += sign
       }
     })
@@ -670,7 +712,7 @@ function improve(choices, ctx, seed, allowRelax, target, { tidyOnly = false } = 
       const info = infos[i]
       let before = 0
       let after = 0
-      for (let b = 0, key = i * BUCKETS; b < BUCKETS; b++, key++) {
+      for (let b = 0, key = i * ctx.nb; b < ctx.nb; b++, key++) {
         const was = sums[key]
         const x = scratch[key]
         if (was === 0 && x === 0) continue
@@ -858,7 +900,7 @@ const ANCHOR_MEMO_SIZE = 12
 export function answersKey(inputs, data) {
   const { budget, ...answers } = inputs
   void budget
-  const dataKey = `${data.recipes.length}:${data.ingredients.length}:${JSON.stringify(data.prices).length}`
+  const dataKey = `${data.recipes.length}:${data.ingredients.length}:${JSON.stringify(data.prices).length}:${JSON.stringify(data.markets ?? null)}`
   return JSON.stringify([answers, dataKey])
 }
 

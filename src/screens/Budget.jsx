@@ -4,6 +4,8 @@ import { PrimaryButton, StepHeader, Screen } from '../components/ui.jsx'
 import { useStore, BUDGET } from '../store/useStore.js'
 import { go } from '../router.js'
 import { useMinBudget, roundUpTen } from '../plan/useMinBudget.js'
+import { useData } from '../data/useData.js'
+import { DEFAULT_MARKETS, marketLabel } from '../data/markets.js'
 
 const PEOPLE = [['Me', 1, 'Just me'], ['2', 2, '2 people'], ['3', 3, '3 people'], ['4+', 4, '4 or more people']]
 const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner']]
@@ -13,7 +15,9 @@ export function bowlNote(b) {
 }
 
 export default function Budget() {
-  const { budget, people, meals } = useStore((s) => s.inputs)
+  const { budget, people, meals, market } = useStore((s) => s.inputs)
+  const setMarket = useStore((s) => s.setMarket)
+  const markets = useData((s) => s.data?.markets) ?? DEFAULT_MARKETS
   const setBudget = useStore((s) => s.setBudget)
   const setPeople = useStore((s) => s.setPeople)
   const toggleMeal = useStore((s) => s.toggleMeal)
@@ -75,7 +79,27 @@ export default function Budget() {
         </button>
       </div>
 
-      <div className="mt-[26px] flex items-center justify-between gap-3">
+      <div className="mt-[26px]">
+        <div id="where-shop" className="text-[17px] font-bold">Where do you shop?</div>
+        <div role="group" aria-labelledby="where-shop" className="mt-2.5 flex rounded-3xl bg-fill p-1">
+          {markets.map((m) => {
+            const on = (market ?? markets[0].id) === m.id
+            return (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setMarket(m.id)}
+                className={`h-11 flex-1 rounded-[22px] px-2 text-[15px] ${on ? 'bg-green font-bold text-white' : 'bg-transparent font-semibold'}`}
+              >
+                {marketLabel(m)}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="mt-[22px] flex items-center justify-between gap-3">
         <span id="cooking-for" className="text-[17px] font-bold">Cooking for</span>
         <div role="group" aria-labelledby="cooking-for" className="flex rounded-3xl bg-fill p-1">
           {PEOPLE.map(([label, n, spoken]) => {

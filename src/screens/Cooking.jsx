@@ -1,6 +1,8 @@
 import { PrimaryButton, StepHeader, Screen } from '../components/ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { go } from '../router.js'
+import { useData } from '../data/useData.js'
+import { marketOf, marketPhrase, tripCountWords } from '../data/markets.js'
 import { useMinBudget } from '../plan/useMinBudget.js'
 
 const TOOLS = [
@@ -14,6 +16,8 @@ export default function Cooking() {
   const cooking = useStore((s) => s.inputs.cooking)
   const toggleCooking = useStore((s) => s.toggleCooking)
   const canCook = cooking.gas || cooking.riceCooker || cooking.electric
+  const data = useData((s) => s.data)
+  const market = marketOf(data, useStore((s) => s.inputs.market))
   // Keep the cheapest week for these answers worked out, so planning below it is instant.
   useMinBudget()
 
@@ -66,7 +70,7 @@ export default function Cooking() {
             ? 'Nothing to cook on? We can still plan no-cook meals like kenkey and fish, but there are only a few.'
             : cooking.fridge
               ? 'With a fridge, you can buy everything in one market trip.'
-              : 'No fridge? We split your market list into two trips, so tomatoes and greens are still fresh when you cook them.'}
+              : `No fridge? We split your market list into ${tripCountWords(market)} to ${marketPhrase(market)}, so tomatoes and greens are still fresh when you cook them.`}
         </p>
       </div>
 

@@ -101,11 +101,17 @@ export function createTracker(env) {
   let deviceId
   let returning = false
 
-  function enabled() {
+  // Not from localhost, the local network or a Vercel preview, unless VITE_TRACK_PREVIEW=1, so
+  // testing stays out of the numbers. The price survey uses the same rule.
+  function liveSite() {
     if (!env.url || !env.key) return false
-    if (read(env.local, OPT_OUT_KEY) === '1') return false
     if (env.trackPreview) return true
     return !isLocalHost(env.host) && env.vercelEnv !== 'preview' && env.vercelEnv !== 'development'
+  }
+
+  function enabled() {
+    if (read(env.local, OPT_OUT_KEY) === '1') return false
+    return liveSite()
   }
 
   function device() {
@@ -165,7 +171,7 @@ export function createTracker(env) {
     }
   }
 
-  return { track, trackOpen, enabled }
+  return { track, trackOpen, enabled, liveSite, device }
 }
 
 function browserEnv() {
@@ -200,6 +206,14 @@ function browserEnv() {
 const tracker = createTracker(browserEnv())
 export const track = tracker.track
 export const trackOpen = tracker.trackOpen
+// For the price survey: the same anonymous device ID (null without localStorage), and whether
+// this is the live site.
+export const deviceId = () => tracker.device()
+export const liveSite = () => tracker.liveSite()
+export const supabaseRest = () => {
+  const env = browserEnv()
+  return env.url && env.key ? { url: env.url, key: env.key } : null
+}
 
 // The Welcome screen's "Don't count my visits".
 export function optOut() {

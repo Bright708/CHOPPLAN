@@ -4,16 +4,19 @@ import { itemKey } from '../plan/generatePlan.js'
 import { newSeed } from '../plan/random.js'
 import { carryOverFrom, applyCarryOver } from '../plan/carryOver.js'
 import { trackPlan } from '../lib/planEvents.js'
+import { DEFAULT_MARKET } from '../data/markets.js'
 import { track } from '../lib/track.js'
 
-// default: the cheapest week in cash for the default answers (1 person, 3 meals, gas burner,
-// nothing avoided, nothing already in the room) across 300 seeds (GH¢219.03 on every one),
-// rounded up to 10, so nobody starts on an over-budget week. Re-check it when prices change.
-export const BUDGET = { min: 30, max: 600, step: 10, default: 220 }
+// default: the cheapest week in cash for the default answers (night market, 1 person, 3 meals,
+// gas burner, no fridge, nothing avoided, nothing already in the room): GH¢223.77 with the
+// night market's three trips, rounded up to 10, so nobody starts on an over-budget week.
+// Re-check it when prices change (defaultCase.test.js fails if it is wrong).
+export const BUDGET = { min: 30, max: 600, step: 10, default: 230 }
 
-const OLD_DEFAULTS = [150, 210]
+const OLD_DEFAULTS = [150, 210, 220]
 
 export const defaultInputs = {
+  market: DEFAULT_MARKET, // "Where do you shop?"
   budget: BUDGET.default,
   people: 1,
   meals: { breakfast: true, lunch: true, dinner: true },
@@ -52,6 +55,7 @@ export const useStore = create(
         }),
       setBudget: (budget) =>
         set((s) => ({ inputs: { ...s.inputs, budget: Math.max(BUDGET.min, Math.min(BUDGET.max, budget)) } })),
+      setMarket: (market) => set((s) => ({ inputs: { ...s.inputs, market } })),
       setPeople: (people) => set((s) => ({ inputs: { ...s.inputs, people } })),
       toggleMeal: (key) =>
         set((s) => {
@@ -109,26 +113,31 @@ export const useStore = create(
     }),
     {
       name: 'chopplan',
-      version: 4,
-      // Keep the student's answers, drop the old plan: version 3 plans checked the budget against
-      // a weekly share of oil and sugar instead of cash, and older ones had no trips or bought
-      // meals. A budget still on an old default (150, then 210) moves to today's default.
-      migrate: (state, version) =>
-        version < 4
-          ? {
-              ...state,
-              inputs: {
-                ...defaultInputs,
-                ...state.inputs,
-                budget: OLD_DEFAULTS.includes(state.inputs?.budget) ? BUDGET.default : (state.inputs?.budget ?? BUDGET.default),
-              },
-              plan: null,
-              seed: null,
-              day: 0,
-              checked: {},
-              plansMade: state.plansMade ?? (state.plan ? 1 : 0),
-            }
-          : state,
+      version: 5,
+      // Before 4: keep the student's answers, drop the old plan (version 3 plans checked the
+      // budget against a weekly share of oil and sugar instead of cash; older ones had no trips
+      // or bought meals).
+      // 5: markets. Everyone starts on the night market, where most students shop. The last plan
+      // is kept: it was made with Madina prices, and says so.
+      // Either way, a budget still on an old default (150, 210, 220) moves to today's default.
+      migrate: (state, version) => {
+        let s = state
+        if (version < 4) {
+          s = { ...s, plan: null, seed: null, day: 0, checked: {}, plansMade: s.plansMade ?? (s.plan ? 1 : 0) }
+        }
+        const budget = s.inputs?.budget
+        s = {
+          ...s,
+          inputs: {
+            ...defaultInputs,
+            ...s.inputs,
+            market: s.inputs?.market || DEFAULT_MARKET,
+            budget: budget === undefined || OLD_DEFAULTS.includes(budget) ? BUDGET.default : budget,
+          },
+        }
+        if (s.plan && !s.plan.market) s = { ...s, plan: { ...s.plan, market: { id: 'madina', name: 'Madina market', shortName: 'Madina' } } }
+        return s
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         inputs: s.inputs,

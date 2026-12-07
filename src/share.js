@@ -1,10 +1,10 @@
 import { toBlob } from 'html-to-image'
 import { groupByStall, tripItems, DAY_FULL } from './plan/generatePlan.js'
-import { cedisUp, itemPrice } from './format.js'
+import { cedisUp, itemPrice, marketName } from './format.js'
 
 // The market list as plain text, for WhatsApp: every trip, then food bought on the day.
 export function listText(plan) {
-  const lines = [`My ChopPlan market list for Madina: GH¢${cedisUp(plan.marketTotal)}${plan.usedFallbackPrices ? ' (example prices)' : ''}`]
+  const lines = [`My ChopPlan market list (${marketName(plan)}): GH¢${cedisUp(plan.marketTotal)}${plan.usedFallbackPrices ? ' (example prices)' : ''}`]
   const tabs = plan.trips.length > 1
   for (const t of plan.trips) {
     if (tabs) lines.push('', `*${t.day} trip: GH¢${cedisUp(t.total)}*`)

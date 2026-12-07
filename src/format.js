@@ -28,3 +28,6 @@ export function mealsText(meals) {
   if (on.length === 1) return `${on[0][0].toUpperCase()}${on[0].slice(1)} only`
   return `${on.map((k) => k[0].toUpperCase() + k.slice(1)).join(' and ')}`
 }
+
+// "Night market", "Madina market". Plans made before markets were Madina's.
+export const marketName = (plan) => plan?.market?.name ?? 'Madina market'

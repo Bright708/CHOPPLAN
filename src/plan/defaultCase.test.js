@@ -49,7 +49,8 @@ describe('the default answers', () => {
     }
   })
 
-  it('default budget = the cheapest default week in cash, rounded up to 10', () => {
+  it('default budget = the cheapest default week in cash at the default market, rounded up to 10', () => {
+    expect(defaultInputs.market).toBe('night_market')
     const mins = SEEDS.map((seed) => cheapestPlan(defaultInputs, data, seed).total)
     expect(BUDGET.default).toBe(roundUpTen(Math.max(...mins)))
   })

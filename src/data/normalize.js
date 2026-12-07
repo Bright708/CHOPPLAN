@@ -2,6 +2,8 @@
 //   sheet CSV rows  --csvTo*-->  database rows (snake_case, same as the SQL tables)
 //   database rows   --fromDb-->  the app's data model (camelCase) used by generatePlan
 
+import { marketsFromDb } from './markets.js'
+
 const list = (s) =>
   (s || '')
     .split(',')
@@ -44,11 +46,12 @@ export function csvToIngredients(rows) {
   }))
 }
 
-// madina_prices.csv -> prices table. A blank price stays null: the seed script lists it and
-// the planner skips recipes that need it.
+// madina_prices.csv -> prices table (market_id madina). A blank price stays null: the seed
+// script lists it and the planner skips recipes that need it.
 export function csvToPrices(rows) {
   return rows.map((r) => ({
     ingredient: r['Ingredient'],
+    market_id: 'madina',
     base_unit: r['Base unit'],
     amount_per_price: num(r['Amount per price']),
     price: num(r['Price (GH¢)']),
@@ -63,16 +66,49 @@ export function csvToPrices(rows) {
   }))
 }
 
-// A price is real once someone has checked it at Madina: a "Price status" starting with
-// "Checked" (for example "Checked at Madina"). Benchmarks, estimates and conversions are
-// estimates, and any plan that uses one says "(example prices)".
+// price_units.csv -> price_units table: the ways each ingredient is sold, for the price survey.
+// A loose unit (a heap, an olonka) has no fixed amount: the survey asks how many "Pieces of" are
+// in it, and its amount is that count times the piece's amount.
+export function csvToUnits(rows) {
+  return rows.map((r) => ({
+    ingredient: r['Ingredient'],
+    unit_label: r['Unit label'],
+    amount_in_base_unit: num(r['Amount in base unit']),
+    pieces_of: r['Pieces of'] || null,
+    sort: num(r['Sort']) ?? 0,
+  }))
+}
+
+// The starting rows for another market: copies of the Madina rows, marked as estimates. The
+// seed only inserts them where that market has no row yet, so student prices are never
+// overwritten. No markup is guessed.
+export const COPIED_STATUS = 'estimate (copied from Madina)'
+export function copyPricesTo(rows, marketId) {
+  return rows.map((p) => ({ ...p, market_id: marketId, price_status: COPIED_STATUS, date_checked: null, source: 'Copied from Madina' }))
+}
+
+// A price is real once someone checked it ("Checked at Madina", "checked by Bright") or
+// students reported it ("students (5 reports)", written by the nightly job). Benchmarks,
+// estimates, conversions and copies are estimates, and any plan that uses one says so.
 export function isCheckedPrice(status) {
-  return /^checked\b/i.test((status || '').trim())
+  return /^(checked|students)\b/i.test((status || '').trim())
+}
+export function isStudentPrice(status) {
+  return /^students\b/i.test((status || '').trim())
 }
 
 // Database rows -> the model generatePlan uses.
-export function fromDb({ recipes, ingredients, prices }) {
+export function fromDb({ recipes, ingredients, prices, markets, units }) {
   return {
+    markets: marketsFromDb(markets),
+    // The price survey's ways of buying each ingredient (price_units).
+    units: (units || []).map((u) => ({
+      ingredient: u.ingredient,
+      label: u.unit_label,
+      amount: nullableNumber(u.amount_in_base_unit),
+      piecesOf: u.pieces_of || null,
+      sort: Number(u.sort) || 0,
+    })),
     recipes: recipes.map((r) => ({
       id: r.id,
       name: r.name,
@@ -95,6 +131,7 @@ export function fromDb({ recipes, ingredients, prices }) {
     })),
     prices: prices.map((p) => ({
       ingredient: p.ingredient,
+      marketId: p.market_id || 'madina',
       baseUnit: p.base_unit,
       amountPerPrice: Number(p.amount_per_price),
       price: nullableNumber(p.price),
@@ -113,8 +150,17 @@ export function fromDb({ recipes, ingredients, prices }) {
 const nullableNumber = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
 
 // Problems that would make plans wrong. The seed script refuses to upload if any exist.
-export function findDataProblems({ recipes, ingredients, prices }) {
+export function findDataProblems({ recipes, ingredients, prices, units = [] }) {
   const problems = []
+  const known = new Set(prices.map((p) => p.ingredient))
+  const badUnits = units
+    .filter((u) => {
+      if (!known.has(u.ingredient) || !u.unit_label) return true
+      if (u.pieces_of) return !units.some((p) => p.ingredient === u.ingredient && p.unit_label === u.pieces_of && p.amount_in_base_unit > 0)
+      return !(u.amount_in_base_unit > 0)
+    })
+    .map((u) => `${u.ingredient}: ${u.unit_label}`)
+  if (badUnits.length) problems.push({ kind: 'bad-unit', items: badUnits })
   const priceBy = new Map(prices.map((p) => [p.ingredient, p]))
   const recipeIds = new Set(recipes.map((r) => r.id))
 

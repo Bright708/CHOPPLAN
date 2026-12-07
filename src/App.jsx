@@ -11,11 +11,12 @@ import Avoid from './screens/Avoid.jsx'
 import Week from './screens/Week.jsx'
 import Market from './screens/Market.jsx'
 import Feedback from './screens/Feedback.jsx'
+import PriceSurvey from './screens/PriceSurvey.jsx'
 
 // Vercel Web Analytics sends nothing for a student who chose "Don't count my visits".
 const dropIfOptedOut = (event) => (optedOut() ? null : event)
 
-const VIEWS = { welcome: Welcome, budget: Budget, cooking: Cooking, avoid: Avoid, week: Week, market: Market, feedback: Feedback }
+const VIEWS = { welcome: Welcome, budget: Budget, cooking: Cooking, avoid: Avoid, week: Week, market: Market, feedback: Feedback, prices: PriceSurvey }
 
 export default function App() {
   const screen = useScreen()

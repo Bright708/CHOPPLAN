@@ -1,8 +1,27 @@
-// A tiny hash router: seven screens do not need a routing library.
+// A tiny hash router: eight screens do not need a routing library.
 // Browser back/forward work, and answers live in the store, so going back never loses them.
 import { useSyncExternalStore } from 'react'
 
-export const SCREENS = ['welcome', 'budget', 'cooking', 'avoid', 'week', 'market', 'feedback']
+export const SCREENS = ['welcome', 'budget', 'cooking', 'avoid', 'week', 'market', 'feedback', 'prices']
+
+// The price survey. Open to anyone with the link (#/prices); Back returns to where they were.
+export function openPrices() {
+  try {
+    sessionStorage.setItem(PRICES_FROM_KEY, current())
+  } catch {
+    // private mode: Back goes to the welcome screen
+  }
+  go('prices')
+}
+const PRICES_FROM_KEY = 'chopplan-prices-from'
+export function pricesFrom() {
+  try {
+    const from = sessionStorage.getItem(PRICES_FROM_KEY)
+    return SCREENS.includes(from) && from !== 'prices' ? from : 'welcome'
+  } catch {
+    return 'welcome'
+  }
+}
 
 // "Questions?": open the feedback screen, remembering where the student came from so Back
 // returns there and the message can say which screen it was sent from.

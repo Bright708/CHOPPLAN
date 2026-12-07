@@ -11,7 +11,9 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { parseCsv } from '../src/data/csv.js'
-import { csvToRecipes, csvToIngredients, csvToPrices, findDataProblems, findGaps, isCheckedPrice } from '../src/data/normalize.js'
+import { csvToRecipes, csvToIngredients, csvToPrices, csvToUnits, copyPricesTo, findDataProblems, findGaps, isCheckedPrice } from '../src/data/normalize.js'
+import { csvToMarkets } from '../src/data/markets.js'
+import { withFallbackUnitRows } from '../src/survey/surveyMath.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (f) => parseCsv(readFileSync(join(root, 'data', f), 'utf8'))
@@ -26,9 +28,11 @@ const dropped = allRecipes.filter((r) => r.status === 'Drop it').map((r) => r.id
 const recipes = allRecipes.filter((r) => r.status !== 'Drop it')
 const keep = new Set(recipes.map((r) => r.id))
 const ingredients = csvToIngredients(read('ingredients.csv')).filter((i) => keep.has(i.recipe_id))
-const prices = csvToPrices(read('madina_prices.csv'))
+const prices = csvToPrices(read('madina_prices.csv')) // Madina's rows
+const markets = csvToMarkets(read('markets.csv'))
+const units = withFallbackUnitRows(csvToUnits(read('price_units.csv')), prices)
 
-const problems = findDataProblems({ recipes, ingredients, prices })
+const problems = findDataProblems({ recipes, ingredients, prices, units })
 if (problems.length) {
   const lines = problems.map((p) => {
     const title = {
@@ -40,6 +44,7 @@ if (problems.length) {
       'unknown-cooks-with': 'Recipes with an unknown "Cooks with" value',
       'recipe-without-ingredients': 'Cooked recipes with no ingredients',
       'bad-small-unit': 'Prices with a missing "Students buy it as" or "Amount in that unit"',
+      'bad-unit': 'price_units.csv rows with an unknown ingredient, no amount, or a "Pieces of" unit that is not listed',
     }[p.kind]
     return `${title} (${p.items.length}):\n` + p.items.map((x) => '   - ' + x).join('\n')
   })
@@ -75,7 +80,15 @@ const must = async (label, p) => {
   if (error) fail(`${label}: ${error.message}`)
 }
 
-await must('Upserting prices', db.from('prices').upsert(prices, { onConflict: 'ingredient' }))
+await must('Upserting markets', db.from('markets').upsert(markets, { onConflict: 'id' }))
+await must('Upserting Madina prices', db.from('prices').upsert(prices, { onConflict: 'ingredient,market_id' }))
+// Every other market starts as a copy of Madina, marked as estimates. Only rows that are not
+// there yet are added: student prices and "checked by Bright" rows are never overwritten.
+for (const m of markets.filter((m) => m.id !== 'madina')) {
+  await must(`Adding ${m.name} rows`, db.from('prices').upsert(copyPricesTo(prices, m.id), { onConflict: 'ingredient,market_id', ignoreDuplicates: true }))
+}
+await must('Clearing price units', db.from('price_units').delete().neq('ingredient', ''))
+await must('Inserting price units', db.from('price_units').insert(units))
 await must('Clearing recipe ingredients', db.from('recipe_ingredients').delete().neq('recipe_id', ''))
 await must('Upserting recipes', db.from('recipes').upsert(recipes, { onConflict: 'id' }))
 await must(

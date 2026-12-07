@@ -1,4 +1,5 @@
-import { isCheckedPrice } from '../data/normalize.js'
+import { isCheckedPrice, isStudentPrice } from '../data/normalize.js'
+import { REFERENCE_MARKET } from '../data/markets.js'
 import { unitWords } from './words.js'
 
 const round2 = (n) => Math.round(n * 100) / 100
@@ -11,15 +12,26 @@ const round2 = (n) => Math.round(n * 100) / 100
 //   smallAmount how much one small unit holds, in the base unit ("1 tomato" = 80 g)
 //   smallPrice  price of one small unit, read from the sheet ("Price per unit")
 //   keepsDays   days it keeps without a fridge (no value = keeps all week)
-//   estimated   true unless someone checked this price at Madina
-export function makePriceBook(prices) {
-  const rows = new Map(prices.map((p) => [p.ingredient, p]))
+//   estimated   true unless someone checked this price or students reported it
+//   fromStudents true when the price is the median of student reports
+//
+// Prices are read for one market only. When that market has no priced row for an ingredient
+// yet, the reference market's (Madina's) row stands in, always marked as an estimate: the same
+// as the "copied from Madina" rows the database starts a new market with. Once the market has
+// its own price, the Madina price is never used for it.
+const hasPrice = (row) => !!row && row.price !== null && row.price !== undefined && row.amountPerPrice > 0
+export function makePriceBook(prices, marketId = REFERENCE_MARKET) {
+  const marketOfRow = (p) => p.marketId || REFERENCE_MARKET
+  const own = new Map(prices.filter((p) => marketOfRow(p) === marketId).map((p) => [p.ingredient, p]))
+  const reference = new Map(prices.filter((p) => marketOfRow(p) === REFERENCE_MARKET).map((p) => [p.ingredient, p]))
   const cache = new Map()
   return function priceOf(ingredient) {
     if (cache.has(ingredient)) return cache.get(ingredient)
-    const row = rows.get(ingredient)
+    const mine = own.get(ingredient)
+    const standIn = !hasPrice(mine) && hasPrice(reference.get(ingredient))
+    const row = standIn ? reference.get(ingredient) : mine
     let info = null
-    if (row && row.price !== null && row.price !== undefined && row.amountPerPrice > 0) {
+    if (hasPrice(row)) {
       const unitPrice = row.price / row.amountPerPrice
       const smallAmount = row.smallUnitAmount > 0 ? row.smallUnitAmount : row.amountPerPrice
       // "Price per unit" may be a real market price that differs from the kg price: read it.
@@ -33,7 +45,9 @@ export function makePriceBook(prices) {
         smallPrice,
         smallUnit: row.smallUnit || row.soldAs || '',
         keepsDays: row.keepsDays ?? null,
-        estimated: !isCheckedPrice(row.priceStatus),
+        estimated: standIn || !isCheckedPrice(row.priceStatus),
+        fromStudents: !standIn && isStudentPrice(row.priceStatus),
+        marketId: standIn ? REFERENCE_MARKET : marketId,
         row,
       }
     }
@@ -75,6 +89,7 @@ export function buyLine(ingredient, needed, info) {
     cost: round2(count * info.smallPrice),
     lastsWeeks: lasts >= 2 ? lasts : null,
     estimated: info.estimated,
+    fromStudents: info.fromStudents,
   }
 }
 

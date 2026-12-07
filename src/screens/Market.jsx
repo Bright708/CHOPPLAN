@@ -6,6 +6,8 @@ import { cedisUp, itemPrice } from '../format.js'
 import { listImageFile, saveListImage, whatsAppUrl } from '../share.js'
 import Logo from '../components/Logo.jsx'
 import { track } from '../lib/track.js'
+import { marketName } from '../format.js'
+import { openPrices } from '../router.js'
 
 export default function Market() {
   const plan = useStore((s) => s.plan)
@@ -76,7 +78,7 @@ export default function Market() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-none items-center justify-between px-6 pt-5">
         <BackButton to="week" />
-        <span className="text-[15px] font-semibold text-green-soft">Madina market</span>
+        <span className="text-[15px] font-semibold text-green-soft">{marketName(plan)}</span>
       </div>
       <div className="flex flex-none items-end justify-between gap-3 px-6 pt-3.5">
         <h1 className="text-[30px] font-extrabold leading-[1.05] tracking-heading">Market list</h1>
@@ -87,7 +89,7 @@ export default function Market() {
       </div>
 
       {tabs && (
-        <div role="tablist" aria-label="Shopping trip" className="mx-6 mt-4 grid flex-none grid-cols-2 gap-1.5 rounded-[30px] bg-fill p-1">
+        <div role="tablist" aria-label="Shopping trip" className={`mx-6 mt-4 grid flex-none gap-1.5 rounded-[30px] bg-fill p-1 ${trips.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {trips.map((t, i) => {
             const on = t.key === trip.key
             return (
@@ -201,11 +203,16 @@ export default function Market() {
           </section>
         )}
 
-        {plan.usedFallbackPrices && (
+        {plan.usedFallbackPrices ? (
           <p className="mt-5 text-[14px] leading-[1.4] text-green-soft">
-            Prices are Accra estimates until we check them at Madina. Carry a little extra.
+            Some prices are estimates.{' '}
+            <a href="#/prices" onClick={(e) => { e.preventDefault(); openPrices() }} className="font-semibold text-green underline underline-offset-2">
+              Help us fix them
+            </a>
           </p>
-        )}
+        ) : plan.allStudentPrices ? (
+          <p className="mt-5 text-[14px] leading-[1.4] text-green-soft">Prices from students who shopped here in the last 30 days.</p>
+        ) : null}
         {plan.boughtTotal > 0 && (
           <p className="mt-2 text-[14px] leading-[1.4] text-green-soft">
             Meals you buy from sellers (about GH¢{cedisUp(plan.boughtTotal)} this week) are not on this list.
@@ -216,6 +223,13 @@ export default function Market() {
             Left over for next week: {plan.leftovers.map((l) => l.name).join(', ')}.
           </p>
         )}
+        <a
+          href="#/prices"
+          onClick={(e) => { e.preventDefault(); openPrices() }}
+          className="mt-3 inline-flex min-h-11 items-center text-[15px] font-semibold text-green underline underline-offset-2"
+        >
+          Paid different prices? Tell us
+        </a>
       </div>
 
       {saveError && <p role="alert" className="flex-none px-6 pb-1 text-[15px] font-semibold text-red-ink">{saveError}</p>}
@@ -279,7 +293,7 @@ function ExportCard({ ref, plan }) {
       <div ref={ref} style={{ width: 390, background: '#FFFFFF', color: '#0F4D3A', fontFamily: "'Bricolage Grotesque', sans-serif", padding: '24px 24px 28px' }}>
         <div style={{ background: '#FFD23F', borderRadius: 20, padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Logo style={{ fontSize: 22 }} />
-          <span style={{ fontSize: 14, fontWeight: 600 }}>Madina market</span>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>{marketName(plan)}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 18 }}>
           <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.05, whiteSpace: 'nowrap' }}>Market list</div>

@@ -248,10 +248,12 @@ describe('market list and money', () => {
     }
   })
 
-  it('says "(example prices)" until a price is checked at Madina', () => {
-    expect(generatePlan(baseInputs(), data, 'a').usedFallbackPrices).toBe(true)
+  it('says "(example prices)" until a price is checked at the chosen market', () => {
+    expect(generatePlan(baseInputs({ market: 'madina' }), data, 'a').usedFallbackPrices).toBe(true)
     const checked = { ...data, prices: data.prices.map((p) => ({ ...p, priceStatus: 'Checked at Madina' })) }
-    expect(generatePlan(baseInputs(), checked, 'a').usedFallbackPrices).toBe(false)
+    expect(generatePlan(baseInputs({ market: 'madina' }), checked, 'a').usedFallbackPrices).toBe(false)
+    // checked Madina prices are still estimates at the night market
+    expect(generatePlan(baseInputs({ market: 'night_market' }), checked, 'a').usedFallbackPrices).toBe(true)
   })
 
   it('never invents a price: recipes needing a blank price are skipped', () => {
@@ -377,29 +379,31 @@ describe('bought meals', () => {
 
 describe('shopping trips', () => {
   const noFridge = { gas: true, riceCooker: true, electric: false, fridge: false }
-  // Days after the trip it was bought on: the Saturday trip feeds Sat, Sun, Mon, Tue (and dry food
-  // all week); the Wednesday trip feeds Wed, Thu, Fri.
-  const daysAfterSaturday = (d) => (d + 2) % 7
   const cookedUses = (plan) =>
     allMeals(plan)
       .filter((m) => m.kind === 'cooked')
       .flatMap((m) => ingredientNames(m.recipeId).map((ing) => ({ ing, day: m.day })))
 
-  it('without a fridge, nothing is eaten after it would have spoiled', () => {
-    for (const seed of SEEDS) {
+  it('without a fridge, nothing is eaten after it would have spoiled, at either market', () => {
+    const KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+    for (const [market, keys] of [['madina', ['sat', 'wed']], ['night_market', ['sat', 'tue', 'thu']]]) for (const seed of SEEDS) {
       for (const budget of [150, 600]) {
-        const plan = generatePlan(baseInputs({ budget, cooking: noFridge }), data, seed)
-        expect(plan.trips.map((t) => t.key)).toEqual(['sat', 'wed'])
+        const plan = generatePlan(baseInputs({ budget, cooking: noFridge, market }), data, seed)
+        expect(plan.trips.map((t) => t.key)).toEqual(keys)
         const onTrip = (key, ing) => plan.shoppingList.some((i) => i.trip === key && i.ingredient === ing)
+        // the trip that covers a day: the latest trip day on or before it
+        const tripDays = keys.map((k) => KEYS.indexOf(k))
+        const covering = (day) => tripDays.reduce((best, t) => ((day - t + 7) % 7 < (day - best + 7) % 7 ? t : best))
         for (const { ing, day } of cookedUses(plan)) {
           const keeps = priceOf(ing).keepsDays ?? Infinity
           const boughtThatDay = plan.dayBuys.some((b) => b.ingredient === ing && b.day === day)
           let age
           if (boughtThatDay) age = 0
-          else if (day >= 2 && day <= 4 && onTrip('wed', ing)) age = day - 2
           else {
-            expect(onTrip('sat', ing), `${ing} for ${DAY_NAMES[day]} is on no trip`).toBe(true)
-            age = daysAfterSaturday(day)
+            // dry food is on the first trip; fresh food on the trip that covers the day
+            const t = keeps >= 7 ? tripDays[0] : covering(day)
+            expect(onTrip(KEYS[t], ing), `${market}: ${ing} for ${DAY_NAMES[day]} is not on the ${KEYS[t]} trip`).toBe(true)
+            age = (day - t + 7) % 7
           }
           expect(age, `${ing} eaten ${DAY_NAMES[day]}, ${age} days after buying, keeps ${keeps}`).toBeLessThan(keeps)
           if (ing === 'Kontomire') expect(age).toBeLessThanOrEqual(2)

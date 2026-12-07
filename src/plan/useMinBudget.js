@@ -8,8 +8,8 @@ export const roundUpTen = (n) => Math.ceil(n / 10 - 1e-9) * 10
 // Everything the cheapest week depends on. The budget is not part of it: the cheapest week is
 // the same whatever the budget, so changing the budget never waits on the planner.
 function keyOf(inputs, seed) {
-  const { people, meals, cooking, avoid, other, have } = inputs
-  return JSON.stringify({ people, meals, cooking, avoid, other, have: have || [], seed })
+  const { market, people, meals, cooking, avoid, other, have } = inputs
+  return JSON.stringify({ market, people, meals, cooking, avoid, other, have: have || [], seed })
 }
 
 // The cheapest real week for the answers given so far (the defaults until the student changes
