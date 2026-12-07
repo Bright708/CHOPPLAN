@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import { generatePlan, cheapestPlan } from './generatePlan.js'
 import { loadSheetData, baseInputs } from './testData.js'
-import { BUDGET, defaultInputs } from '../store/useStore.js'
+import { BUDGET, THREE_MEALS_START, defaultInputs, migrateSaved } from '../store/useStore.js'
 
 // The prices the live site plans with: the sheet, plus the night-market prices Bright checked.
 const data = loadSheetData({ checked: true })
@@ -54,5 +54,23 @@ describe('the default answers', () => {
     expect(defaultInputs.market).toBe('night_market')
     const mins = SEEDS.map((seed) => cheapestPlan(defaultInputs, data, seed).total)
     expect(BUDGET.default).toBe(roundUpTen(Math.max(...mins)))
+  })
+})
+
+describe('returning students on an old default budget', () => {
+  const migrate = (inputs) => migrateSaved({ inputs, plan: null }, 5).inputs
+  const three = { breakfast: true, lunch: true, dinner: true }
+
+  it('move to the starting price for the meals they chose, so their week still fits', () => {
+    expect(defaultInputs.meals).toEqual({ breakfast: true, lunch: false, dinner: true })
+    expect(migrate({ budget: 230, meals: three }).budget).toBe(THREE_MEALS_START)
+    expect(migrate({ budget: 220, meals: { breakfast: true, lunch: false, dinner: true } }).budget).toBe(BUDGET.default)
+    expect(migrate({ budget: 300, meals: three }).budget).toBe(300) // their own choice stays
+  })
+
+  it('the three-meal starting price fits the cheapest three-meal week', () => {
+    const inputs = { ...defaultInputs, meals: three }
+    const mins = SEEDS.map((seed) => cheapestPlan(inputs, data, seed).total)
+    expect(THREE_MEALS_START).toBe(roundUpTen(Math.max(...mins)))
   })
 })

@@ -7,12 +7,17 @@ import { trackPlan } from '../lib/planEvents.js'
 import { DEFAULT_MARKET } from '../data/markets.js'
 import { track } from '../lib/track.js'
 
-// default: the cheapest week in cash for the default answers (night market, 1 person, 3 meals,
-// gas burner, no fridge, nothing avoided, nothing already in the room): up to GH¢265.58 with the
-// night market's three trips and the heap prices Bright checked there, rounded up to 10, so
-// nobody starts on an over-budget week.
+// default: the cheapest week in cash for the default answers (night market, 1 person, breakfast
+// and dinner, gas burner, no fridge, nothing avoided, nothing already in the room): GH¢158.96
+// with the night market's three trips and the heap prices Bright checked there, rounded up to
+// 10, so nobody starts on an over-budget week. Students who also want lunch tap it on, and the
+// Budget screen shows what that week starts at.
 // Re-check it when prices change (defaultCase.test.js fails if it is wrong).
-export const BUDGET = { min: 30, max: 600, step: 10, default: 270 }
+export const BUDGET = { min: 30, max: 600, step: 10, default: 160 }
+
+// The same for all three meals (GH¢265.58): where a returning student on an old default budget
+// moves to, since they keep the meals they chose.
+export const THREE_MEALS_START = 270
 
 const OLD_DEFAULTS = [150, 210, 220, 230]
 
@@ -20,11 +25,34 @@ export const defaultInputs = {
   market: DEFAULT_MARKET, // "Where do you shop?"
   budget: BUDGET.default,
   people: 1,
-  meals: { breakfast: true, lunch: true, dinner: true },
+  meals: { breakfast: true, lunch: false, dinner: true },
   cooking: { gas: true, riceCooker: false, electric: false, fridge: false },
   avoid: [],
   other: '',
   have: [], // "Already in your room?" chips
+}
+
+// Saved answers from an older version of the app (see the notes above useStore's persist options).
+export function migrateSaved(state, version) {
+  let s = state
+  // 6: selling units. Plans before it were priced by the kg: drop the plan, keep the answers.
+  if (version < 6) {
+    s = { ...s, plan: null, seed: null, day: 0, checked: {}, plansMade: s.plansMade ?? (s.plan ? 1 : 0) }
+  }
+  const budget = s.inputs?.budget
+  const meals = { ...defaultInputs.meals, ...s.inputs?.meals }
+  const start = meals.breakfast && !meals.lunch && meals.dinner ? BUDGET.default : THREE_MEALS_START
+  s = {
+    ...s,
+    inputs: {
+      ...defaultInputs,
+      ...s.inputs,
+      market: s.inputs?.market || DEFAULT_MARKET,
+      budget: budget === undefined ? BUDGET.default : OLD_DEFAULTS.includes(budget) ? start : budget,
+    },
+  }
+  if (s.plan && !s.plan.market) s = { ...s, plan: { ...s.plan, market: { id: 'madina', name: 'Madina market', shortName: 'Madina' } } }
+  return s
 }
 
 export const useStore = create(
@@ -120,26 +148,10 @@ export const useStore = create(
       // or bought meals).
       // 5: markets. Everyone starts on the night market, where most students shop. The last plan
       // is kept: it was made with Madina prices, and says so.
-      // Either way, a budget still on an old default (150, 210, 220, 230) moves to today's default.
-      migrate: (state, version) => {
-        let s = state
-        // 6: selling units. Plans before it were priced by the kg: drop the plan, keep the answers.
-        if (version < 6) {
-          s = { ...s, plan: null, seed: null, day: 0, checked: {}, plansMade: s.plansMade ?? (s.plan ? 1 : 0) }
-        }
-        const budget = s.inputs?.budget
-        s = {
-          ...s,
-          inputs: {
-            ...defaultInputs,
-            ...s.inputs,
-            market: s.inputs?.market || DEFAULT_MARKET,
-            budget: budget === undefined || OLD_DEFAULTS.includes(budget) ? BUDGET.default : budget,
-          },
-        }
-        if (s.plan && !s.plan.market) s = { ...s, plan: { ...s.plan, market: { id: 'madina', name: 'Madina market', shortName: 'Madina' } } }
-        return s
-      },
+      // Either way, a budget still on an old default (150, 210, 220, 230) moves to the starting
+      // price for the student's meals: today's default for breakfast and dinner, otherwise the
+      // three-meal one (THREE_MEALS_START).
+      migrate: migrateSaved,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         inputs: s.inputs,
