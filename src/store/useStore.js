@@ -8,16 +8,16 @@ import { DEFAULT_MARKET } from '../data/markets.js'
 import { track } from '../lib/track.js'
 
 // default: the cheapest week in cash for the default answers (night market, 1 person, breakfast
-// and dinner, gas burner, no fridge, nothing avoided, nothing already in the room): GH¢158.96
+// and dinner, gas burner, no fridge, nothing avoided, nothing already in the room): up to GH¢179.50
 // with the night market's three trips and the heap prices Bright checked there, rounded up to
 // 10, so nobody starts on an over-budget week. Students who also want lunch tap it on, and the
 // Budget screen shows what that week starts at.
 // Re-check it when prices change (defaultCase.test.js fails if it is wrong).
-export const BUDGET = { min: 30, max: 600, step: 10, default: 160 }
+export const BUDGET = { min: 30, max: 600, step: 10, default: 180 }
 
-// The same for all three meals (GH¢265.58): where a returning student on an old default budget
+// The same for all three meals (GH¢274.20): where a returning student on an old default budget
 // moves to, since they keep the meals they chose.
-export const THREE_MEALS_START = 270
+export const THREE_MEALS_START = 280
 
 const OLD_DEFAULTS = [150, 210, 220, 230]
 

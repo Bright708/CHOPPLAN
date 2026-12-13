@@ -87,10 +87,14 @@ describe('markets', () => {
     const rice = priceOf('Rice')
     expect(rice).toMatchObject({ marketId: 'madina', estimated: true, fromStudents: false, price: 3.7 })
     expect(generatePlan(baseInputs({ market: 'night_market' }), data, 'a').usedFallbackPrices).toBe(true)
-    // onions: Madina sells heaps of 4 for GH¢8; at the night market Bright found 2 for GH¢5
+    // onions: Bright found heaps of 2 for GH¢5 at both markets; carrots have no night price, so
+    // Madina's heap of 3 for GH¢13 stands in, heap size and all
     const checked = loadSheetData({ checked: true })
-    expect(makePriceBook(checked, 'madina')('Onions')).toMatchObject({ per: 4, price: 8, unitPrice: 2 })
+    expect(makePriceBook(checked, 'madina')('Onions')).toMatchObject({ per: 2, price: 5, unitPrice: 2.5, estimated: false })
     expect(makePriceBook(checked, 'night_market')('Onions')).toMatchObject({ per: 2, price: 5, unitPrice: 2.5, estimated: false })
+    expect(makePriceBook(checked, 'night_market')('Carrots')).toMatchObject({ marketId: 'madina', per: 3, price: 13, estimated: true })
+    expect(makePriceBook(checked, 'night_market')('Eggs')).toMatchObject({ per: 1, price: 3, estimated: false })
+    expect(makePriceBook(checked, 'madina')('Seasoning cube')).toMatchObject({ per: 1, price: 1, estimated: false })
     expect(makePriceBook(checked, 'night_market')('Fresh pepper')).toMatchObject({ per: 10, price: 5, unitPrice: 0.5 })
   })
 })

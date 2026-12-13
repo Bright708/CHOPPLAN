@@ -33,12 +33,19 @@ describe('the sheet data', () => {
     const night = rows.prices.filter((p) => p.market_id === 'night_market')
     expect(night).toHaveLength(rows.ingredients.length)
     const checked = night.filter((p) => p.status === 'checked by Bright')
-    expect(checked.map((p) => [p.ingredient, p.price_per_buy_unit, p.per_buy_unit]).sort()).toEqual([
+    const bright = [
+      ['Eggs', 3, 1],
       ['Fresh pepper', 5, 10],
       ['Fresh tomatoes', 10, 5],
       ['Onions', 5, 2],
-    ])
+      ['Seasoning cube', 1, 1],
+    ]
+    expect(checked.map((p) => [p.ingredient, p.price_per_buy_unit, p.per_buy_unit]).sort()).toEqual(bright)
     expect(night.filter((p) => p.status !== 'checked by Bright').every((p) => p.price_per_buy_unit === null && p.status === 'missing')).toBe(true)
-    expect(rows.prices.filter((p) => p.market_id === 'madina').every((p) => p.status === 'estimate')).toBe(true)
+    // Madina: the same five checked prices, estimates for the rest
+    const madina = rows.prices.filter((p) => p.market_id === 'madina')
+    const madinaChecked = madina.filter((p) => p.status === 'checked by Bright')
+    expect(madinaChecked.map((p) => [p.ingredient, p.price_per_buy_unit, p.per_buy_unit]).sort()).toEqual(bright)
+    expect(madina.filter((p) => p.status !== 'checked by Bright').every((p) => p.status === 'estimate')).toBe(true)
   })
 })
