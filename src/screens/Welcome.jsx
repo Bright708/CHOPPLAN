@@ -2,11 +2,16 @@ import { useState } from 'react'
 import Bowl from '../components/Bowl.jsx'
 import Logo from '../components/Logo.jsx'
 import { PrimaryButton } from '../components/ui.jsx'
-import { go, openFeedback, openPrices } from '../router.js'
+import { go, openFeedback, openPrices, openSignin } from '../router.js'
 import { optOut, optedOut } from '../lib/track.js'
+import { useAuthStore } from '../store/useAuthStore.js'
 
 export default function Welcome() {
   const [notCounted, setNotCounted] = useState(optedOut)
+  // Only for people who signed in for delivery. Signing out keeps their plan and market list.
+  const signedInAs = useAuthStore((s) => (s.status === 'signedIn' ? s.session?.user?.email || 'your account' : null))
+  const signOut = useAuthStore((s) => s.signOut)
+  const signedOut = useAuthStore((s) => s.status === 'signedOut')
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="welcome-top flex flex-none flex-col rounded-b-[44px] bg-yellow px-6 pt-[26px]">
@@ -29,6 +34,18 @@ export default function Welcome() {
         <p className="mt-3 text-center text-[14px] text-green-soft">Free, and no sign-up</p>
         <button type="button" onClick={openFeedback} className="mx-auto mt-1 min-h-11 px-3 text-[14px] font-semibold text-green underline underline-offset-2">Questions or ideas? Message us</button>
         <button type="button" onClick={openPrices} className="mx-auto min-h-11 px-3 text-[14px] font-semibold text-green underline underline-offset-2">Bought food this week? Tell us what you paid</button>
+        {signedInAs ? (
+          <p className="mt-1 text-center text-[14px] text-green-soft">
+            Signed in as {signedInAs}.{' '}
+            <button type="button" onClick={signOut} className="min-h-11 px-1 font-semibold text-green underline underline-offset-2">
+              Sign out
+            </button>
+          </p>
+        ) : signedOut ? (
+          <button type="button" onClick={openSignin} className="mx-auto min-h-11 px-3 text-[14px] font-semibold text-green underline underline-offset-2">
+            Sign in
+          </button>
+        ) : null}
         <p className="mt-2 text-center text-[13px] leading-[1.4] text-green-soft" aria-live="polite">
           We count visits anonymously to improve ChopPlan. No names, no sign-up.{' '}
           {notCounted ? (
