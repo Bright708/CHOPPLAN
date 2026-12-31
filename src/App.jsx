@@ -12,11 +12,13 @@ import Week from './screens/Week.jsx'
 import Market from './screens/Market.jsx'
 import Feedback from './screens/Feedback.jsx'
 import PriceSurvey from './screens/PriceSurvey.jsx'
+import Signin from './screens/Signin.jsx'
+import { useAuthStore } from './store/useAuthStore.js'
 
 // Vercel Web Analytics sends nothing for a student who chose "Don't count my visits".
 const dropIfOptedOut = (event) => (optedOut() ? null : event)
 
-const VIEWS = { welcome: Welcome, budget: Budget, cooking: Cooking, avoid: Avoid, week: Week, market: Market, feedback: Feedback, prices: PriceSurvey }
+const VIEWS = { welcome: Welcome, budget: Budget, cooking: Cooking, avoid: Avoid, week: Week, market: Market, feedback: Feedback, prices: PriceSurvey, signin: Signin }
 
 export default function App() {
   const screen = useScreen()
@@ -27,6 +29,10 @@ export default function App() {
   }, [load])
   useEffect(() => {
     trackOpen()
+  }, [])
+  // Restore a saved sign-in (delivery only). Does nothing for people who never signed in.
+  useEffect(() => {
+    useAuthStore.getState().init()
   }, [])
   const hasPlan = useStore((s) => !!s.plan)
   const needsPlan = (screen === 'week' || screen === 'market') && !hasPlan
