@@ -8,6 +8,7 @@ import Logo from '../components/Logo.jsx'
 import { track } from '../lib/track.js'
 import { marketName } from '../format.js'
 import { openPrices } from '../router.js'
+import DeliverySection from '../features/delivery/DeliverySection.jsx'
 
 export default function Market() {
   const plan = useStore((s) => s.plan)
@@ -233,6 +234,8 @@ export default function Market() {
         >
           Paid different prices? Tell us
         </a>
+        {/* delivery pilot: nothing at all unless signed in */}
+        <DeliverySection />
       </div>
 
       {saveError && <p role="alert" className="flex-none px-6 pb-1 text-[15px] font-semibold text-red-ink">{saveError}</p>}

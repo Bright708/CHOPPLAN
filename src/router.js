@@ -1,8 +1,9 @@
 // A tiny hash router: nine screens do not need a routing library.
 // Browser back/forward work, and answers live in the store, so going back never loses them.
 import { useSyncExternalStore } from 'react'
+import { DELIVERY_SCREENS } from './features/delivery/deliveryText.js' // delivery pilot, guarded in App.jsx
 
-export const SCREENS = ['welcome', 'budget', 'cooking', 'avoid', 'week', 'market', 'feedback', 'prices', 'signin']
+export const SCREENS = ['welcome', 'budget', 'cooking', 'avoid', 'week', 'market', 'feedback', 'prices', 'signin', ...DELIVERY_SCREENS]
 
 // Signing in (delivery only). Remembers where the student came from, so they go back there after.
 const SIGNIN_FROM_KEY = 'chopplan-signin-from'
