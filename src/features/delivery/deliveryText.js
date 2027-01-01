@@ -35,6 +35,33 @@ export function sundayLabel(iso) {
   return `Sunday ${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}`
 }
 
+// Times from delivery_window() shown in Accra time, whatever the phone's own time zone is.
+// The server decides when ordering opens and closes; these only put its answer into words.
+//   accraTime('2027-01-02T23:59:59Z') → 'Saturday 11:59 pm'
+//   accraDay('2027-01-01T00:00:00Z')  → 'Friday'
+function accraParts(iso) {
+  const d = new Date(iso)
+  if (!iso || Number.isNaN(d.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Accra',
+    weekday: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(d)
+  const get = (type) => parts.find((p) => p.type === type)?.value || ''
+  return { day: get('weekday'), hour: get('hour'), minute: get('minute'), period: get('dayPeriod').toLowerCase() }
+}
+
+export function accraTime(iso, fallback = 'Saturday 11:59 pm') {
+  const p = accraParts(iso)
+  return p ? `${p.day} ${p.hour}:${p.minute} ${p.period}` : fallback
+}
+
+export function accraDay(iso, fallback = 'Friday') {
+  return accraParts(iso)?.day || fallback
+}
+
 // May this student see a delivery screen yet?
 //   'checking' while sign-in or access is still loading, then 'yes' or 'no'.
 export function accessState(authStatus, delivery) {
