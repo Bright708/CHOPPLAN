@@ -9,6 +9,16 @@
   src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
 }
 
+/* DM Sans, for the delivery pilot screens only (font-dm). Latin subset, variable weight.
+   Licence: public/fonts/DM-Sans-OFL.txt */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url('/fonts/dm-sans-latin.woff2') format('woff2');
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

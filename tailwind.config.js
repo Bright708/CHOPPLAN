@@ -15,9 +15,14 @@ export default {
         bowl: '#DCE8E2',
         done: '#8AA399',
         backdrop: '#E9EFEC',
+        // Delivery pilot screens: page background, text and muted text.
+        page: '#E9F1ED',
+        ink: '#101C18',
+        muted: '#4B5C55',
       },
       fontFamily: {
         sans: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+        dm: ['"DM Sans"', 'system-ui', 'sans-serif'], // delivery pilot screens only
       },
       letterSpacing: {
         heading: '-0.02em',

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { authClient } from '../../lib/supabase.js'
 import { useAuthStore } from '../../store/useAuthStore.js'
-import { cleanPilotCode, errorKey } from './deliveryText.js'
+import { cleanPilotCode, errorKey, ORDER_ERRORS } from './deliveryText.js'
+import { forgetDetails } from './orderDetails.js'
 
 // Delivery pilot state for the signed-in student: access, settings, the ordering window, and
 // their order for that window's Sunday. Loaded once after sign-in, cleared on sign-out, and
@@ -11,7 +12,7 @@ const EMPTY = {
   userId: null, // who it was loaded for
   loadedAt: 0,
   hasAccess: false,
-  settings: null, // { momoNumber, momoName, deliveryFee }
+  settings: null, // { momoNumber, momoName, deliveryFee, feeWaived }
   // From delivery_window(), the server's clock: never worked out on the phone.
   window: null, // { isOpen, reason, deliverySunday, spotsLeft, spotsTotal, opensAt, closesAt }
   myOrder: null, // their live (not cancelled) order for window.deliverySunday, or null
@@ -45,6 +46,7 @@ export function createDeliveryStore(getClient = authClient, auth = useAuthStore)
           momoNumber: row.momo_number,
           momoName: row.momo_name,
           deliveryFee: Number(row.delivery_fee),
+          feeWaived: Boolean(row.fee_waived), // no order of theirs delivered yet
         }
         const orderWindow = {
           isOpen: Boolean(w.is_open),
@@ -131,6 +133,39 @@ export function createDeliveryStore(getClient = authClient, auth = useAuthStore)
       return { ok: true }
     },
 
+    // "Continue to payment". lines: orderLines(); details: checkDetails().value.
+    // Returns { ok: true, order } or { ok: false, error } (a key of ORDER_ERRORS).
+    placeOrder: async (lines, { hall, room, phone, slot }) => {
+      const client = getClient()
+      if (!client) return { ok: false, error: 'other' }
+      try {
+        const { data, error } = await client.rpc('place_delivery_order', { items: lines, hall, room, phone, slot })
+        if (error) {
+          const key = errorKey(error)
+          return { ok: false, error: key in ORDER_ERRORS ? key : 'other' }
+        }
+        const order = first(data)
+        if (!order?.id) return { ok: false, error: 'other' }
+        set({ myOrder: order })
+        // Spots left changed: check the window again, without hiding the screen.
+        get().load({ quiet: true })
+        return { ok: true, order }
+      } catch {
+        return { ok: false, error: 'offline' }
+      }
+    },
+
+    // One of their own orders by id (for the pay and status pages). Returns the order or null.
+    loadOrder: async (id) => {
+      const mine = get().myOrder
+      if (mine?.id === id) return mine
+      const client = getClient()
+      const userId = auth.getState().session?.user?.id
+      if (!client || !userId || !id) return null
+      const { data, error } = await client.from('delivery_orders').select('*').eq('id', id).eq('user_id', userId).maybeSingle()
+      return error ? null : data
+    },
+
     reset: () => set({ ...EMPTY }),
   }))
 }
@@ -150,7 +185,10 @@ export function watchSignIn(store = useDeliveryStore, auth = useAuthStore, doc =
     const uid = s.status === 'signedIn' ? s.session?.user?.id : null
     const d = store.getState()
     if (uid && d.userId !== uid) d.load()
-    else if (!uid && s.status === 'signedOut' && d.userId) d.reset()
+    else if (!uid && s.status === 'signedOut' && d.userId) {
+      d.reset()
+      forgetDetails() // their hall, room and phone stay off a shared phone
+    }
   }
   auth.subscribe(follow)
   follow(auth.getState())

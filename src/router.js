@@ -1,7 +1,7 @@
 // A tiny hash router: nine screens do not need a routing library.
 // Browser back/forward work, and answers live in the store, so going back never loses them.
 import { useSyncExternalStore } from 'react'
-import { DELIVERY_SCREENS } from './features/delivery/deliveryText.js' // delivery pilot, guarded in App.jsx
+import { DELIVERY_SCREENS, DELIVERY_ID_SCREENS } from './features/delivery/deliveryText.js' // delivery pilot, guarded in App.jsx
 
 export const SCREENS = ['welcome', 'budget', 'cooking', 'avoid', 'week', 'market', 'feedback', 'prices', 'signin', ...DELIVERY_SCREENS]
 
@@ -63,10 +63,20 @@ export function feedbackFrom() {
   }
 }
 
-function current() {
-  const name = window.location.hash.replace(/^#\/?/, '')
-  return SCREENS.includes(name) ? name : 'welcome'
+// '#/market' is the screen 'market'. A screen listed in ID_SCREENS can also carry an id:
+// '#/delivery/pay/5f0c...' is the screen 'delivery/pay' with the id '5f0c...'.
+const ID_SCREENS = [...DELIVERY_ID_SCREENS]
+export function parseHash(hash) {
+  const path = (hash || '').replace(/^#\/?/, '')
+  if (SCREENS.includes(path)) return { screen: path, id: '' }
+  const cut = path.lastIndexOf('/')
+  const base = path.slice(0, cut)
+  const id = path.slice(cut + 1)
+  if (cut > 0 && ID_SCREENS.includes(base) && /^[A-Za-z0-9-]{1,64}$/.test(id)) return { screen: base, id }
+  return { screen: 'welcome', id: '' }
 }
+const current = () => parseHash(window.location.hash).screen
+const currentId = () => parseHash(window.location.hash).id
 
 function subscribe(cb) {
   window.addEventListener('hashchange', cb)
@@ -75,6 +85,11 @@ function subscribe(cb) {
 
 export function useScreen() {
   return useSyncExternalStore(subscribe, current, () => 'welcome')
+}
+
+// The id in '#/delivery/pay/<id>', or '' when there is none.
+export function useScreenId() {
+  return useSyncExternalStore(subscribe, currentId, () => '')
 }
 
 export function go(name, { replace = false } = {}) {

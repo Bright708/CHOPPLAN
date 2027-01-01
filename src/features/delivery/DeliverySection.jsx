@@ -1,8 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Spinner } from '../../components/ui.jsx'
 import { useAuthStore } from '../../store/useAuthStore.js'
 import { useDeliveryStore } from './useDeliveryStore.js'
-import { CODE_ERRORS, accraDay, accraTime, sundayLabel } from './deliveryText.js'
+import { CODE_ERRORS, STATUS_TEXT, accraDay, accraTime, sundayLabel } from './deliveryText.js'
+import { deliveryItems, foodTotal } from './orderItems.js'
+import { useStore } from '../../store/useStore.js'
+import { useData } from '../../data/useData.js'
+import { cedisUp } from '../../format.js'
+import { go } from '../../router.js'
 
 // The delivery part of the market list. Signed out: nothing at all. Signed in without access:
 // the "Pilot code" card. With access, it depends on delivery_window() (the server's answer):
@@ -10,7 +15,7 @@ import { CODE_ERRORS, accraDay, accraTime, sundayLabel } from './deliveryText.js
 //   not_yet → "Orders open again on Friday"
 //   full    → "This week is full", with "Tell me next week"
 //   paused  → "Orders are paused"
-// A student who already has an order for that Sunday always sees the yellow card.
+// A student who already has an order for that Sunday sees it instead ("Your order CP-0001").
 export default function DeliverySection() {
   const signedIn = useAuthStore((s) => s.status === 'signedIn')
   const status = useDeliveryStore((s) => s.status)
@@ -22,7 +27,8 @@ export default function DeliverySection() {
 function WindowCard() {
   const reason = useDeliveryStore((s) => s.window?.reason)
   const hasOrder = useDeliveryStore((s) => Boolean(s.myOrder))
-  if (hasOrder || reason === 'open') return <DeliveryCard />
+  if (hasOrder) return <OrderCard />
+  if (reason === 'open') return <DeliveryCard />
   if (reason === 'full') return <FullCard />
   if (reason === 'paused') return <PausedCard />
   return <ClosedCard />
@@ -86,19 +92,63 @@ export function PilotCodeCard() {
   )
 }
 
-// The order form (Prompt 4) goes in here. For now: the card, the Sunday, and when orders close.
+// Artboard 1: the yellow card while orders are open.
 export function DeliveryCard() {
   const win = useDeliveryStore((s) => s.window)
-  const hasOrder = useDeliveryStore((s) => Boolean(s.myOrder))
+  const feeWaived = useDeliveryStore((s) => s.settings?.feeWaived)
+  const plan = useStore((s) => s.plan)
+  const data = useData((s) => s.data)
+  const items = useMemo(() => deliveryItems(plan, data), [plan, data])
+  const total = foodTotal(items)
   return (
-    <section className="mt-6 rounded-2xl bg-yellow p-4" aria-labelledby="delivery-title">
-      <h2 id="delivery-title" className="text-[19px] font-extrabold tracking-heading">Get this delivered Sunday</h2>
-      <p className="mt-1 text-[15px] leading-[1.4] text-yellow-ink">{sundayLabel(win?.deliverySunday)}</p>
-      {!hasOrder && win?.reason === 'open' && (
-        <p className="mt-2 text-[14px] leading-[1.4] text-green-soft">
+    <section className="mt-6 flex flex-col gap-2.5 rounded-[18px] bg-yellow p-[18px] shadow-[0_6px_0_#0F4D3A]" aria-labelledby="delivery-title">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="delivery-title" className="text-[20px] font-extrabold tracking-heading text-green">Get this delivered Sunday</h2>
+        <span className="whitespace-nowrap rounded-full bg-green px-2 py-1 text-[12px] font-bold text-yellow">Pilot</span>
+      </div>
+      <p className="text-[15px] leading-[1.4] text-ink">
+        {`We shop this list at the market and bring it to your hall.${feeWaived ? ' First delivery is free.' : ''}`}
+      </p>
+      {items.length > 0 && (
+        <p className="flex items-baseline gap-2 text-[15px] text-ink">
+          About <strong className="text-[24px] font-extrabold tabular-nums text-green">{`GH¢${cedisUp(total)}`}</strong> for the food
+        </p>
+      )}
+      <a
+        href="#/delivery/order"
+        onClick={(e) => { e.preventDefault(); go('delivery/order') }}
+        className="flex h-btn items-center justify-center rounded-full bg-green text-[17px] font-bold text-white no-underline"
+      >
+        Order this list
+      </a>
+      {win?.reason === 'open' && (
+        <p className="text-[13px] leading-[1.4] text-muted">
           {`Orders close ${accraTime(win.closesAt)}. ${win.spotsLeft} of ${win.spotsTotal} spots left.`}
         </p>
       )}
+    </section>
+  )
+}
+
+// The yellow card once they have ordered for this Sunday.
+export function OrderCard() {
+  const order = useDeliveryStore((s) => s.myOrder)
+  return (
+    <section className="mt-6 flex flex-col gap-2.5 rounded-[18px] bg-yellow p-[18px] shadow-[0_6px_0_#0F4D3A]" aria-labelledby="delivery-title">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="delivery-title" className="text-[20px] font-extrabold tracking-heading text-green">{`Your order ${order.order_code}`}</h2>
+        <span className="whitespace-nowrap rounded-full bg-green px-2 py-1 text-[12px] font-bold text-yellow">Pilot</span>
+      </div>
+      <p className="text-[15px] leading-[1.4] text-ink">
+        {`${STATUS_TEXT[order.status] || ''} Delivery on ${sundayLabel(order.delivery_sunday)}.`.trim()}
+      </p>
+      <a
+        href={`#/delivery/status/${order.id}`}
+        onClick={(e) => { e.preventDefault(); go(`delivery/status/${order.id}`) }}
+        className="flex h-btn items-center justify-center rounded-full bg-green text-[17px] font-bold text-white no-underline"
+      >
+        See status
+      </a>
     </section>
   )
 }

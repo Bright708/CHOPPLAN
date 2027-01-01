@@ -2,9 +2,13 @@
 // All delivery code lives in src/features/delivery/. To take the pilot out, remove this folder
 // and the few lines marked "delivery" in App.jsx, router.js and Market.jsx.
 
-// Screens that only students with pilot access may open. Prompt 4 adds the order screens here
-// (and their components in views.js); App.jsx sends anyone else back to the market list.
-export const DELIVERY_SCREENS = []
+// Screens that only students with pilot access may open (their components are in views.js).
+// App.jsx sends anyone else back to the market list.
+//   #/delivery/order        review the order
+//   #/delivery/pay/<id>     pay for order <id>
+//   #/delivery/status/<id>  where order <id> is
+export const DELIVERY_SCREENS = ['delivery/order', 'delivery/pay', 'delivery/status']
+export const DELIVERY_ID_SCREENS = ['delivery/pay', 'delivery/status']
 
 export const isDeliveryScreen = (screen) => DELIVERY_SCREENS.includes(screen)
 
@@ -61,6 +65,60 @@ export function accraTime(iso, fallback = 'Saturday 11:59 pm') {
 export function accraDay(iso, fallback = 'Friday') {
   return accraParts(iso)?.day || fallback
 }
+
+// What place_delivery_order's errors say. Each is a plain sentence.
+export const ORDER_ERRORS = {
+  not_signed_in: 'You’ve been signed out. Sign in again to order.',
+  no_access: 'Delivery isn’t unlocked on this account.',
+  closed: 'Orders are closed right now. They open again on Friday.',
+  full: 'This week is full. The last spot was taken before your order went in.',
+  already_ordered: 'You already have an order for this Sunday.',
+  bad_items: 'Tick at least one item to order.',
+  bad_details: 'Check your hall, room and phone number.',
+  offline: CODE_ERRORS.offline,
+  other: CODE_ERRORS.other,
+}
+
+// GH¢176.30, or GH¢170 when it is whole.
+export function money(n) {
+  const r = Math.round((Number(n) || 0) * 100) / 100
+  return 'GH¢' + (Number.isInteger(r) ? r : r.toFixed(2))
+}
+
+// A Ghana phone number typed any common way (024 123 4567, 0241234567, 233..., +233...) as
+// +233 and 9 digits, the way orders save it. Anything else returns null.
+export function orderPhone(s) {
+  const d = (s || '').replace(/[\s\-().]/g, '')
+  if (/^0\d{9}$/.test(d)) return '+233' + d.slice(1)
+  if (/^233\d{9}$/.test(d)) return '+' + d
+  if (/^\+233\d{9}$/.test(d)) return d
+  return null
+}
+
+// +233241234567 or 0241234567 → "024 123 4567", for the phone box.
+export function localPhone(s) {
+  const p = orderPhone(s)
+  if (!p) return s || ''
+  const d = '0' + p.slice(4)
+  return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`
+}
+
+// Where an order is, in a short sentence.
+export const STATUS_TEXT = {
+  awaiting_payment: 'Waiting for your payment.',
+  payment_sent: 'We’re checking your payment.',
+  paid: 'Paid.',
+  shopping: 'We’re shopping for it.',
+  on_the_way: 'On the way to you.',
+  delivered: 'Delivered.',
+  cancelled: 'Cancelled.',
+}
+
+// Sunday delivery times, as place_delivery_order names them.
+export const SLOTS = [
+  { id: '12-3', label: '12 – 3 pm' },
+  { id: '3-6', label: '3 – 6 pm' },
+]
 
 // May this student see a delivery screen yet?
 //   'checking' while sign-in or access is still loading, then 'yes' or 'no'.

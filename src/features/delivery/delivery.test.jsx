@@ -59,7 +59,7 @@ describe('delivery store', () => {
     const store = createDeliveryStore(() => client, fakeAuth())
     await store.getState().load()
     expect(store.getState()).toMatchObject({ status: 'ready', hasAccess: false, myOrder: null })
-    expect(store.getState().settings).toEqual({ momoNumber: '0241234567', momoName: 'ChopPlan', deliveryFee: 10 })
+    expect(store.getState().settings).toEqual({ momoNumber: '0241234567', momoName: 'ChopPlan', deliveryFee: 10, feeWaived: false })
     expect(store.getState().window).toEqual({
       isOpen: true, reason: 'open', deliverySunday: '2027-01-03', spotsLeft: 2, spotsTotal: 5,
       opensAt: WINDOW.opens_at, closesAt: WINDOW.closes_at,
@@ -194,7 +194,9 @@ describe('the market list', () => {
     set(useDeliveryStore, { status: 'ready', hasAccess: true, window: win(), myOrder: null })
     const t = text(<Market />)
     expect(t).toContain('Get this delivered Sunday')
-    expect(t).toContain('Sunday 3 January')
+    expect(t).toContain('Pilot')
+    expect(t).toMatch(/About\s*GH¢\d+\s*for the food/)
+    expect(t).toContain('Order this list')
     expect(t).toMatch(/Orders close Saturday 11:59 pm\.\s*2\s*of\s*5\s*spots left\./)
     expect(t).not.toContain('Pilot code')
   })
@@ -220,12 +222,14 @@ describe('the market list', () => {
     expect(t).toContain('You’re on the list')
     expect(t).not.toContain('Tell me next week')
   })
-  it('paused: Orders are paused; and a student with an order always sees their card', () => {
+  it('paused: Orders are paused; and a student with an order sees it instead', () => {
     set(useDeliveryStore, { status: 'ready', hasAccess: true, myOrder: null, window: win({ isOpen: false, reason: 'paused' }) })
     expect(text(<DeliverySection />)).toContain('Orders are paused')
     set(useDeliveryStore, { myOrder: ORDER, window: win({ isOpen: false, reason: 'full', spotsLeft: 0 }) })
     const t = text(<DeliverySection />)
-    expect(t).toContain('Get this delivered Sunday')
+    expect(t).toContain('Your order CP-0001')
+    expect(t).toContain('See status')
+    expect(t).not.toContain('Order this list')
     expect(t).not.toContain('This week is full')
     expect(t).not.toContain('Orders close')
   })
